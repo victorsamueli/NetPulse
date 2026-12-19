@@ -87,11 +87,11 @@ class SpeedIconRenderer {
 
   companion object {
     const val SIZE_PX = 96
-    private const val MAX_TEXT_WIDTH = 90f
-    private const val TWO_LINE_TEXT_SIZE = 34f
-    private const val SINGLE_TEXT_SIZE = 42f
-    private const val UP_BASELINE_PX = 38f
-    private const val DOWN_BASELINE_PX = 82f
-    private const val SINGLE_BASELINE_PX = 62f
+    private const val MAX_TEXT_WIDTH = 94f
+    private const val TWO_LINE_TEXT_SIZE = 40f
+    private const val SINGLE_TEXT_SIZE = 46f
+    private const val UP_BASELINE_PX = 40f
+    private const val DOWN_BASELINE_PX = 86f
+    private const val SINGLE_BASELINE_PX = 64f
   }
 }

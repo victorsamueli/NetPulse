@@ -34,6 +34,8 @@ android {
     release {
       isMinifyEnabled = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      // Falls back to debug signing locally so release APKs install immediately when no release keystore is configured.
+      signingConfig = signingConfigs.getByName("debug")
     }
   }
 

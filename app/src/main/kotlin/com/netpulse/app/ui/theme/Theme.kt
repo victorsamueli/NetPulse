@@ -17,29 +17,37 @@ val UploadAccent = Color(0xFF4F8CFF)
 val WifiAccent = Color(0xFF3B82F6)
 val MobileAccent = Color(0xFFFF8A3D)
 val AlertAmber = Color(0xFFF59E0B)
+val HeroSlateLight = Color(0xFF495276)
+val HeroSlateDark = Color(0xFF283049)
 
 private val BrandLightScheme = lightColorScheme(
-  primary = Color(0xFF006C52),
+  primary = Color(0xFF485178),
   onPrimary = Color.White,
-  primaryContainer = Color(0xFF9DF2D5),
-  onPrimaryContainer = Color(0xFF002117),
-  secondary = Color(0xFF2D5FD1),
+  primaryContainer = Color(0xFFDCE1F5),
+  onPrimaryContainer = Color(0xFF171D35),
+  secondary = Color(0xFF008F6B),
   onSecondary = Color.White,
-  background = Color(0xFFF6FAF8),
-  surface = Color(0xFFF6FAF8),
-  surfaceContainer = Color(0xFFEDF3F0),
+  background = Color(0xFFF8F9FD),
+  surface = Color(0xFFF8F9FD),
+  surfaceContainer = Color(0xFFF1F3F9),
+  surfaceContainerLow = Color(0xFFFFFFFF),
+  surfaceContainerHigh = Color(0xFFE7EAF4),
+  outlineVariant = Color(0xFFDDE1EE),
 )
 
 private val BrandDarkScheme = darkColorScheme(
-  primary = Color(0xFF5CE1B8),
-  onPrimary = Color(0xFF003828),
-  primaryContainer = Color(0xFF00513C),
-  onPrimaryContainer = Color(0xFF9DF2D5),
-  secondary = Color(0xFF8AB4FF),
-  onSecondary = Color(0xFF002B75),
-  background = Color(0xFF0F1413),
-  surface = Color(0xFF0F1413),
-  surfaceContainer = Color(0xFF171E1C),
+  primary = Color(0xFF9BA8DF),
+  onPrimary = Color(0xFF171F40),
+  primaryContainer = Color(0xFF2F385C),
+  onPrimaryContainer = Color(0xFFDCE1F5),
+  secondary = Color(0xFF5CE1B8),
+  onSecondary = Color(0xFF003828),
+  background = Color(0xFF10131C),
+  surface = Color(0xFF10131C),
+  surfaceContainer = Color(0xFF181C28),
+  surfaceContainerLow = Color(0xFF141822),
+  surfaceContainerHigh = Color(0xFF212636),
+  outlineVariant = Color(0xFF2C3347),
 )
 
 @Composable

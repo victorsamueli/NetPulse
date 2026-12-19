@@ -1,8 +1,12 @@
 package com.netpulse.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,21 +17,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -38,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -49,11 +54,15 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.netpulse.app.data.LiveMonitorState
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.SpeedFormatter
 import com.netpulse.app.domain.SpeedSample
+import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.ui.theme.DownloadAccent
+import com.netpulse.app.ui.theme.HeroSlateDark
+import com.netpulse.app.ui.theme.HeroSlateLight
 import com.netpulse.app.ui.theme.MobileAccent
 import com.netpulse.app.ui.theme.UploadAccent
 import com.netpulse.app.ui.theme.WifiAccent
@@ -70,56 +79,85 @@ fun DashboardScreen(
   onRefreshLink: () -> Unit,
   onStartButtonBounds: (Rect) -> Unit = {},
 ) {
+  val isDark = when (settings.themeMode) {
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+  }
+  val heroBg = if (isDark) HeroSlateDark else HeroSlateLight
+  val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+  val (totalVal, totalUnit) = SpeedFormatter.formatParts(
+    live.currentSample.totalBytesPerSec,
+    settings.unitType,
+    settings.numberBase,
+    settings.decimalPrecision,
+  )
+  val dlText = SpeedFormatter.formatFull(
+    live.currentSample.downloadBytesPerSec,
+    settings.unitType,
+    settings.numberBase,
+    settings.decimalPrecision,
+  )
+  val ulText = SpeedFormatter.formatFull(
+    live.currentSample.uploadBytesPerSec,
+    settings.unitType,
+    settings.numberBase,
+    settings.decimalPrecision,
+  )
+
   Column(
     modifier = Modifier
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
-      .padding(horizontal = 16.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+      .padding(horizontal = 16.dp, vertical = 14.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    // Header + Start/Stop action
+    // Top Header — clean title + subtitle + power button (keeps tour anchor)
     Row(
       modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
       Column {
-        Text("NetPulse", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-          text = when {
-            !live.isRunning -> "Monitor stopped"
-            live.isScreenPaused -> "Paused (screen off)"
-            !live.linkInfo.isConnected -> "Offline — waiting for network"
-            else -> "Live in status bar · ${settings.refreshIntervalMs} ms"
-          },
-          style = MaterialTheme.typography.bodySmall,
+          text = "Dashboard",
+          style = MaterialTheme.typography.headlineLarge,
+          fontWeight = FontWeight.Bold,
+        )
+        Text(
+          text = "Real-time Monitor",
+          style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      Button(
-        onClick = { onToggleMonitoring(!live.isRunning) },
-        colors = ButtonDefaults.buttonColors(
-          containerColor = if (live.isRunning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primary,
-          contentColor = if (live.isRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimary,
+      Surface(
+        shape = CircleShape,
+        color = if (live.isRunning) DownloadAccent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(
+          1.dp,
+          if (live.isRunning) DownloadAccent.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant,
         ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.onGloballyPositioned { coords ->
-          onStartButtonBounds(coords.boundsInRoot())
-        },
+        modifier = Modifier
+          .size(48.dp)
+          .onGloballyPositioned { coords -> onStartButtonBounds(coords.boundsInRoot()) }
+          .clip(CircleShape)
+          .clickable { onToggleMonitoring(!live.isRunning) },
       ) {
-        Icon(
-          imageVector = if (live.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-          contentDescription = null,
-          modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(if (live.isRunning) "Stop" else "Start")
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            imageVector = Icons.Rounded.PowerSettingsNew,
+            contentDescription = if (live.isRunning) "Stop monitoring" else "Start monitoring",
+            tint = if (live.isRunning) DownloadAccent else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(24.dp),
+          )
+        }
       }
     }
 
     if (!hasNotificationPermission) {
       Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth().clickable { onRequestNotifications() },
       ) {
         Row(
@@ -145,60 +183,254 @@ fun DashboardScreen(
       }
     }
 
-    // Hero Download / Upload cards
-    val (dlVal, dlUnit) = SpeedFormatter.formatParts(
-      live.currentSample.downloadBytesPerSec,
-      settings.unitType,
-      settings.numberBase,
-      settings.decimalPrecision,
-    )
-    val (ulVal, ulUnit) = SpeedFormatter.formatParts(
-      live.currentSample.uploadBytesPerSec,
-      settings.unitType,
-      settings.numberBase,
-      settings.decimalPrecision,
-    )
+    // Hero Speed Card (NetSpeedIndicator-inspired dark slate card with inner DL/UL pills)
+    Surface(
+      color = heroBg,
+      shape = RoundedCornerShape(26.dp),
+      shadowElevation = 2.dp,
+      modifier = Modifier.fillMaxWidth().clickable { onResetPeaks() },
+    ) {
+      Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Surface(
+            color = Color.White.copy(alpha = 0.14f),
+            shape = RoundedCornerShape(50),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Surface(
+                color = when {
+                  live.isRunning && !live.isScreenPaused -> DownloadAccent
+                  live.isScreenPaused -> Color(0xFFF59E0B)
+                  else -> Color.White.copy(alpha = 0.6f)
+                },
+                shape = CircleShape,
+                modifier = Modifier.size(8.dp),
+              ) {}
+              Text(
+                text = when {
+                  !live.isRunning -> "STOPPED"
+                  live.isScreenPaused -> "PAUSED"
+                  !live.linkInfo.isConnected -> "OFFLINE"
+                  else -> "LIVE SESSION"
+                },
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                fontWeight = FontWeight.SemiBold,
+              )
+            }
+          }
+          Icon(
+            imageVector = Icons.Rounded.GraphicEq,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.65f),
+            modifier = Modifier.size(22.dp),
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Column {
+            Text(
+              "TOTAL SPEED",
+              color = Color.White.copy(alpha = 0.72f),
+              style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
+              fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                text = totalVal,
+                color = Color.White,
+                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = totalUnit,
+                color = Color.White.copy(alpha = 0.82f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(bottom = 5.dp),
+              )
+            }
+          }
+          Surface(
+            color = Color.White.copy(alpha = 0.14f),
+            shape = CircleShape,
+            modifier = Modifier.size(54.dp),
+          ) {
+            Box(contentAlignment = Alignment.Center) {
+              Icon(
+                imageVector = Icons.Rounded.Speed,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(26.dp),
+              )
+            }
+          }
+        }
+
+        // Inner Download / Upload tiles
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          HeroSubMetric(
+            modifier = Modifier.weight(1f),
+            label = "Download",
+            value = dlText,
+            icon = Icons.Rounded.ArrowDownward,
+          )
+          HeroSubMetric(
+            modifier = Modifier.weight(1f),
+            label = "Upload",
+            value = ulText,
+            icon = Icons.Rounded.ArrowUpward,
+          )
+        }
+
+        val sessionMs = if (live.isRunning && live.sessionStartElapsedMs > 0L) {
+          (elapsedNowMs - live.sessionStartElapsedMs).coerceAtLeast(0L)
+        } else 0L
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+          Text(
+            "Peak ↓ ${SpeedFormatter.formatFull(live.peakDownloadBps, settings.unitType, settings.numberBase, settings.decimalPrecision)}",
+            color = Color.White.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+          )
+          Text(
+            "Session ${SpeedFormatter.formatDuration(sessionMs)}",
+            color = Color.White.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+          )
+        }
+      }
+    }
+
+    // Today's Usage Section Header
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text("Today's Usage", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+      Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(50),
+        border = cardBorder,
+      ) {
+        Text(
+          "Reset 12:00 AM",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+      }
+    }
+
+    // Total Usage + Circular Donut Ring Card
+    val wifiBytes = live.todayUsage.wifiTotal
+    val mobileBytes = live.todayUsage.mobileTotal
+    val totalBytes = live.todayUsage.grandTotal
+    val wifiShare = if (totalBytes > 0L) (wifiBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+    val sharePct = (wifiShare * 100f).toInt()
+    val (totUsageVal, totUsageUnit) = splitValueAndUnit(SpeedFormatter.formatBytes(totalBytes, settings.numberBase))
+
+    Card(
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+      shape = RoundedCornerShape(24.dp),
+      border = cardBorder,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            "TOTAL USAGE",
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+          )
+          Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+              totUsageVal,
+              style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+              fontWeight = FontWeight.Bold,
+            )
+            Text(
+              totUsageUnit,
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.primary,
+              fontWeight = FontWeight.SemiBold,
+              modifier = Modifier.padding(bottom = 4.dp),
+            )
+          }
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+              color = if (live.isRunning) DownloadAccent else MaterialTheme.colorScheme.outline,
+              shape = CircleShape,
+              modifier = Modifier.size(7.dp),
+            ) {}
+            Text(
+              if (live.isRunning) "ACTIVE MONITORING" else "STANDBY",
+              style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+        DonutShareRing(
+          wifiFraction = wifiShare,
+          hasData = totalBytes > 0L,
+          percentage = sharePct,
+          modifier = Modifier.size(104.dp),
+        )
+      }
+    }
+
+    // Two softly tinted Wi-Fi / Mobile breakdown cards
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      SpeedMetricCard(
+      TintedUsageCard(
         modifier = Modifier.weight(1f),
-        label = "Download",
-        value = dlVal,
-        unit = dlUnit,
-        peakText = "Peak ${SpeedFormatter.formatFull(live.peakDownloadBps, settings.unitType, settings.numberBase, settings.decimalPrecision)}",
-        accent = DownloadAccent,
-        icon = Icons.Rounded.ArrowDownward,
-        onClick = onResetPeaks,
+        label = "Wi-Fi",
+        formatted = SpeedFormatter.formatBytes(wifiBytes, settings.numberBase),
+        accent = WifiAccent,
+        icon = Icons.Rounded.Wifi,
       )
-      SpeedMetricCard(
+      TintedUsageCard(
         modifier = Modifier.weight(1f),
-        label = "Upload",
-        value = ulVal,
-        unit = ulUnit,
-        peakText = "Peak ${SpeedFormatter.formatFull(live.peakUploadBps, settings.unitType, settings.numberBase, settings.decimalPrecision)}",
-        accent = UploadAccent,
-        icon = Icons.Rounded.ArrowUpward,
-        onClick = onResetPeaks,
+        label = "Mobile",
+        formatted = SpeedFormatter.formatBytes(mobileBytes, settings.numberBase),
+        accent = MobileAccent,
+        icon = Icons.Rounded.CellTower,
       )
     }
 
-    // Live Waveform card
+    // Live Throughput Waveform Card
     Card(
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-      shape = RoundedCornerShape(20.dp),
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+      shape = RoundedCornerShape(24.dp),
+      border = cardBorder,
       modifier = Modifier.fillMaxWidth(),
     ) {
-      Column(modifier = Modifier.padding(16.dp)) {
+      Column(modifier = Modifier.padding(18.dp)) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text("Live Throughput", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-          val sessionMs = if (live.isRunning && live.sessionStartElapsedMs > 0L) {
-            (elapsedNowMs - live.sessionStartElapsedMs).coerceAtLeast(0L)
-          } else 0L
           Text(
-            "Session ${SpeedFormatter.formatDuration(sessionMs)}",
+            "${settings.refreshIntervalMs} ms",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -206,7 +438,7 @@ fun DashboardScreen(
         Spacer(Modifier.height(10.dp))
         SpeedWaveformChart(
           samples = live.waveform,
-          modifier = Modifier.fillMaxWidth().height(120.dp),
+          modifier = Modifier.fillMaxWidth().height(110.dp),
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -216,29 +448,14 @@ fun DashboardScreen(
       }
     }
 
-    // Today's data usage summary
-    Card(
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-      shape = RoundedCornerShape(20.dp),
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Today's Usage", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-          UsageMiniStat("Wi-Fi", SpeedFormatter.formatBytes(live.todayUsage.wifiTotal, settings.numberBase), WifiAccent)
-          UsageMiniStat("Mobile", SpeedFormatter.formatBytes(live.todayUsage.mobileTotal, settings.numberBase), MobileAccent)
-          UsageMiniStat("Total", SpeedFormatter.formatBytes(live.todayUsage.grandTotal, settings.numberBase), MaterialTheme.colorScheme.primary)
-        }
-      }
-    }
-
     // Link Diagnostics Card
     Card(
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-      shape = RoundedCornerShape(20.dp),
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+      shape = RoundedCornerShape(24.dp),
+      border = cardBorder,
       modifier = Modifier.fillMaxWidth(),
     ) {
-      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
@@ -290,51 +507,132 @@ fun DashboardScreen(
       }
     }
 
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(6.dp))
   }
 }
 
 @Composable
-private fun SpeedMetricCard(
+private fun HeroSubMetric(
   modifier: Modifier,
   label: String,
   value: String,
-  unit: String,
-  peakText: String,
+  icon: androidx.compose.ui.graphics.vector.ImageVector,
+) {
+  Surface(
+    color = Color.White.copy(alpha = 0.11f),
+    shape = RoundedCornerShape(16.dp),
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+    modifier = modifier,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(34.dp)
+          .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+      }
+      Column {
+        Text(label, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
+        Text(
+          value,
+          color = Color.White,
+          style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+          fontWeight = FontWeight.Bold,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun DonutShareRing(
+  wifiFraction: Float,
+  hasData: Boolean,
+  percentage: Int,
+  modifier: Modifier = Modifier,
+) {
+  val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+  Box(contentAlignment = Alignment.Center, modifier = modifier) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      val stroke = Stroke(width = 18f, cap = StrokeCap.Butt)
+      drawArc(trackColor, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = stroke)
+      if (hasData) {
+        val wifiSweep = 360f * wifiFraction
+        val mobSweep = 360f * (1f - wifiFraction)
+        if (wifiSweep > 0f) {
+          drawArc(WifiAccent, startAngle = -90f, sweepAngle = wifiSweep, useCenter = false, style = stroke)
+        }
+        if (mobSweep > 0f) {
+          drawArc(MobileAccent, startAngle = -90f + wifiSweep, sweepAngle = mobSweep, useCenter = false, style = stroke)
+        }
+      }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Text("TODAY", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(
+        if (hasData) "$percentage%" else "0%",
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        fontWeight = FontWeight.Bold,
+      )
+      Text("WI-FI", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+  }
+}
+
+@Composable
+private fun TintedUsageCard(
+  modifier: Modifier,
+  label: String,
+  formatted: String,
   accent: Color,
   icon: androidx.compose.ui.graphics.vector.ImageVector,
-  onClick: () -> Unit,
 ) {
+  val (value, unit) = splitValueAndUnit(formatted)
   Card(
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    shape = RoundedCornerShape(20.dp),
-    modifier = modifier.clickable { onClick() },
+    colors = CardDefaults.cardColors(containerColor = accent.copy(alpha = 0.08f)),
+    shape = RoundedCornerShape(22.dp),
+    border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+    modifier = modifier,
   ) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          Surface(color = accent, shape = CircleShape, modifier = Modifier.size(7.dp)) {}
+          Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        }
+        Icon(icon, contentDescription = null, tint = accent.copy(alpha = 0.45f), modifier = Modifier.size(22.dp))
       }
       Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-          text = value,
-          style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+          value,
+          style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
           fontWeight = FontWeight.Bold,
         )
         Text(
-          text = unit,
+          unit,
           style = MaterialTheme.typography.labelMedium,
           color = accent,
-          modifier = Modifier.padding(bottom = 5.dp),
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.padding(bottom = 3.dp),
         )
       }
-      Text(
-        text = peakText,
-        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
     }
   }
+}
+
+private fun splitValueAndUnit(formatted: String): Pair<String, String> {
+  val parts = formatted.trim().split(" ")
+  return if (parts.size >= 2) parts[0] to parts[1] else formatted to ""
 }
 
 @Composable
@@ -385,14 +683,6 @@ private fun LegendDot(label: String, color: Color) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     Surface(color = color, shape = RoundedCornerShape(4.dp), modifier = Modifier.size(10.dp)) {}
     Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-  }
-}
-
-@Composable
-private fun UsageMiniStat(label: String, value: String, color: Color) {
-  Column {
-    Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold)
-    Text(value, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Bold)
   }
 }
 

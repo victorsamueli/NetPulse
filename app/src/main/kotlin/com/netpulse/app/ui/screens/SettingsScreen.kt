@@ -1,5 +1,6 @@
 package com.netpulse.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,9 +21,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Feedback
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -38,9 +49,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.NumberBase
@@ -89,178 +102,239 @@ fun SettingsScreen(
     modifier = Modifier
       .fillMaxSize()
       .verticalScroll(rememberScrollState())
-      .padding(horizontal = 16.dp, vertical = 12.dp),
+      .padding(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
-    Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-
-    // Live Status-Bar Icon Preview
-    Card(
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-      shape = RoundedCornerShape(20.dp),
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Status-Bar Icon Preview", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(0xFF1A1D21), RoundedCornerShape(12.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          Text("14:32", color = Color.White, style = MaterialTheme.typography.labelLarge)
-          Box(
-            modifier = Modifier
-              .size(28.dp)
-              .background(Color(0xFF2B3038), RoundedCornerShape(6.dp)),
-            contentAlignment = Alignment.Center,
-          ) {
-            Image(bitmap = previewBitmap, contentDescription = "Live icon preview", modifier = Modifier.size(24.dp))
-          }
-          Spacer(Modifier.weight(1f))
-          Text("5G  88%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
-        }
-
-        Text("Icon Content", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          DisplayMode.entries.forEach { mode ->
-            FilterChip(
-              selected = settings.displayMode == mode,
-              onClick = { onSetDisplayMode(mode) },
-              label = { Text(mode.label) },
-            )
-          }
-        }
-        SwitchRow("Bold icon text", "Improves legibility on small screens", settings.boldStatusIcon, onSetBoldIcon)
-      }
+    Column {
+      Text("Settings", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+      Text(
+        "Preferences & Customization",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
 
-    // Units & Sampling
-    SettingsSection("Units & Sampling") {
-      Text("Speed Unit", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // APPEARANCE
+    SectionLabel("APPEARANCE")
+    SettingsCard {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PastelIconBadge(Icons.Rounded.Palette, Color(0xFF4F8CFF))
+        Column {
+          Text("App Theme", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Text("Choose System Default, Light, or Dark", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
+      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThemeMode.entries.forEach { mode ->
+          FilterChip(selected = settings.themeMode == mode, onClick = { onSetThemeMode(mode) }, label = { Text(mode.label) })
+        }
+      }
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.ColorLens,
+        tint = Color(0xFFA855F7),
+        title = "Dynamic Color",
+        subtitle = "Match system wallpaper palette (Android 12+)",
+        checked = settings.dynamicColor,
+        onCheckedChange = onSetDynamicColor,
+      )
+    }
+
+    // STATUS BAR ICON
+    SectionLabel("STATUS BAR ICON")
+    SettingsCard {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(Color(0xFF151921), RoundedCornerShape(14.dp))
+          .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Text("14:32", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Box(
+          modifier = Modifier
+            .size(30.dp)
+            .background(Color(0xFF282E3A), RoundedCornerShape(7.dp)),
+          contentAlignment = Alignment.Center,
+        ) {
+          Image(bitmap = previewBitmap, contentDescription = "Live icon preview", modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Text("5G  88%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+      }
+      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DisplayMode.entries.forEach { mode ->
+          FilterChip(selected = settings.displayMode == mode, onClick = { onSetDisplayMode(mode) }, label = { Text(mode.label) })
+        }
+      }
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.FormatBold,
+        tint = Color(0xFF00C896),
+        title = "Bold Icon Text",
+        subtitle = "Improves legibility in the status bar",
+        checked = settings.boldStatusIcon,
+        onCheckedChange = onSetBoldIcon,
+      )
+    }
+
+    // DISPLAY & SAMPLING
+    SectionLabel("DISPLAY & SAMPLING")
+    SettingsCard {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PastelIconBadge(Icons.Rounded.Speed, Color(0xFF10B981))
+        Column {
+          Text("Unit Display", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Text("Bytes/s vs Bits/s and number base", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
       Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UnitType.entries.forEach { u ->
           FilterChip(selected = settings.unitType == u, onClick = { onSetUnitType(u) }, label = { Text(u.label) })
         }
       }
       if (settings.unitType == UnitType.BYTES) {
-        Text("Number Base", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           NumberBase.entries.forEach { b ->
             FilterChip(selected = settings.numberBase == b, onClick = { onSetNumberBase(b) }, label = { Text(b.label) })
           }
         }
       }
-      Text("Decimals", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Decimals:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         listOf(0, 1, 2).forEach { d ->
           FilterChip(selected = settings.decimalPrecision == d, onClick = { onSetPrecision(d) }, label = { Text("$d") })
         }
       }
-      Text("Refresh Interval", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(500L to "0.5s", 1000L to "1s", 2000L to "2s", 5000L to "5s").forEach { (ms, label) ->
-          FilterChip(
-            selected = settings.refreshIntervalMs == ms,
-            onClick = { onSetRefreshInterval(ms) },
-            label = { Text(label) },
-          )
+          FilterChip(selected = settings.refreshIntervalMs == ms, onClick = { onSetRefreshInterval(ms) }, label = { Text(label) })
         }
       }
-      SwitchRow("Smooth speed readings", "Reduces jitter with EMA filtering", settings.smoothingEnabled, onSetSmoothing)
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.Tune,
+        tint = Color(0xFF6366F1),
+        title = "Smooth Readings",
+        subtitle = "Reduces jitter with EMA filtering",
+        checked = settings.smoothingEnabled,
+        onCheckedChange = onSetSmoothing,
+      )
     }
 
-    // Battery & Visibility
-    SettingsSection("Battery & Notification") {
-      SwitchRow("Pause when screen is off", "Saves battery while idle", settings.pauseOnScreenOff, onSetPauseScreenOff)
-      SwitchRow("Hide icon when offline", "Swap to quiet icon with no connection", settings.hideWhenOffline, onSetHideOffline)
-      SwitchRow("Show on lock screen", "Display speed notification when locked", settings.showOnLockScreen, onSetLockScreen)
-      SwitchRow("Daily usage in notification", "Show today's Wi-Fi & mobile totals", settings.showDailySummaryInNotification, onSetDailySummary)
-
+    // BATTERY & NOTIFICATION
+    SectionLabel("BATTERY & NOTIFICATION")
+    SettingsCard {
+      BadgedSwitchRow(
+        icon = Icons.Rounded.PowerSettingsNew,
+        tint = Color(0xFFF59E0B),
+        title = "Pause When Screen Off",
+        subtitle = "Saves battery while device sleeps",
+        checked = settings.pauseOnScreenOff,
+        onCheckedChange = onSetPauseScreenOff,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.WifiOff,
+        tint = Color(0xFF64748B),
+        title = "Hide When Offline",
+        subtitle = "Quiet icon when disconnected",
+        checked = settings.hideWhenOffline,
+        onCheckedChange = onSetHideOffline,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.LockClock,
+        tint = Color(0xFFEAB308),
+        title = "Lock Screen Display",
+        subtitle = "Show speed notification when locked",
+        checked = settings.showOnLockScreen,
+        onCheckedChange = onSetLockScreen,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.Notifications,
+        tint = Color(0xFFEC4899),
+        title = "Daily Usage Summary",
+        subtitle = "Show Wi-Fi & mobile totals in shade",
+        checked = settings.showDailySummaryInNotification,
+        onCheckedChange = onSetDailySummary,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
       Text("Idle Hide Threshold", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0L to "Off", 1024L to "1 KB/s", 10240L to "10 KB/s").forEach { (bps, label) ->
-          FilterChip(
-            selected = settings.idleHideBytesPerSec == bps,
-            onClick = { onSetIdleHideBps(bps) },
-            label = { Text(label) },
-          )
+          FilterChip(selected = settings.idleHideBytesPerSec == bps, onClick = { onSetIdleHideBps(bps) }, label = { Text(label) })
         }
       }
     }
 
-    // Daily Mobile Data Cap Alert
-    SettingsSection("Daily Mobile Data Alert") {
+    // DATA ALERTS
+    SectionLabel("DATA ALERTS")
+    SettingsCard {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PastelIconBadge(Icons.Rounded.DataUsage, Color(0xFFFF8A3D))
+        Column {
+          Text("Daily Mobile Cap", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Text("Quiet alerts at 75%, 90%, and 100%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
       Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0L to "Off", 500L to "500 MB", 1024L to "1 GB", 2048L to "2 GB", 5120L to "5 GB").forEach { (mb, label) ->
-          FilterChip(
-            selected = settings.dailyMobileCapMb == mb,
-            onClick = { onSetDailyCapMb(mb) },
-            label = { Text(label) },
-          )
+          FilterChip(selected = settings.dailyMobileCapMb == mb, onClick = { onSetDailyCapMb(mb) }, label = { Text(label) })
         }
       }
-      Text(
-        "Sends quiet alerts at 75%, 90%, and 100% of your daily mobile limit.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+
+    // SYSTEM & PERMISSIONS
+    SectionLabel("SYSTEM")
+    SettingsCard {
+      BadgedActionRow(
+        icon = Icons.Rounded.Security,
+        tint = Color(0xFF0EA5E9),
+        title = "Usage Access",
+        subtitle = "Required for Wi-Fi, mobile & per-app history",
+        onClick = { PermissionHelper.openUsageAccessSettings(context) },
       )
-    }
-
-    // Appearance
-    SettingsSection("Appearance") {
-      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ThemeMode.entries.forEach { mode ->
-          FilterChip(selected = settings.themeMode == mode, onClick = { onSetThemeMode(mode) }, label = { Text(mode.label) })
-        }
-      }
-      SwitchRow("Material You dynamic color", "Match system wallpaper palette (Android 12+)", settings.dynamicColor, onSetDynamicColor)
-    }
-
-    // Permissions & Reliability
-    SettingsSection("Permissions & Reliability") {
-      ActionRow(
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedActionRow(
         icon = Icons.Rounded.BatteryChargingFull,
-        title = "Battery optimization",
+        tint = Color(0xFF22C55E),
+        title = "Battery Optimization",
         subtitle = if (PermissionHelper.isIgnoringBatteryOptimizations(context)) "Unrestricted (recommended)" else "Tap to disable restrictions",
         onClick = { PermissionHelper.openBatteryOptimizationSettings(context) },
       )
-      HorizontalDivider()
-      ActionRow(
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedActionRow(
         icon = Icons.Rounded.Notifications,
-        title = "Notification settings",
+        tint = Color(0xFFEC4899),
+        title = "Notification Settings",
         subtitle = "Adjust channel importance or quietness",
         onClick = { PermissionHelper.openAppNotificationSettings(context) },
       )
-      HorizontalDivider()
-      ActionRow(
-        icon = Icons.Rounded.Security,
-        title = "Usage access",
-        subtitle = "Needed for Wi-Fi, mobile & per-app history",
-        onClick = { PermissionHelper.openUsageAccessSettings(context) },
-      )
     }
 
-    // Support & Feedback
-    SettingsSection("Support & Feedback") {
-      ActionRow(
+    // SUPPORT & FEEDBACK
+    SectionLabel("SUPPORT & FEEDBACK")
+    SettingsCard {
+      BadgedActionRow(
         icon = Icons.Rounded.Feedback,
+        tint = Color(0xFF4F8CFF),
         title = "Send Suggestion / Report Bug",
-        subtitle = "Opens a pre-filled GitHub Issue (victorsamueli/NetPulse)",
+        subtitle = "Pre-filled GitHub Issue on victorsamueli/NetPulse",
         onClick = onOpenFeedback,
       )
-      HorizontalDivider()
-      ActionRow(
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedActionRow(
         icon = Icons.AutoMirrored.Rounded.HelpOutline,
+        tint = Color(0xFF00C896),
         title = "Replay Guided Tour",
         subtitle = "Walk through the app options again",
         onClick = onReplayTour,
       )
     }
 
-    // Build / Privacy info
     Text(
       text = if (isSpeedTestAvailable) {
         "NetPulse Full Build · Passive monitor is 100% offline; INTERNET is used only when you run an M-Lab NDT7 speed test."
@@ -276,21 +350,46 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+private fun SectionLabel(text: String) {
+  Text(
+    text = text,
+    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    fontWeight = FontWeight.SemiBold,
+    modifier = Modifier.padding(start = 6.dp, top = 2.dp),
+  )
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
   Card(
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    shape = RoundedCornerShape(20.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    shape = RoundedCornerShape(22.dp),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
     modifier = Modifier.fillMaxWidth(),
   ) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       content()
     }
   }
 }
 
 @Composable
-private fun SwitchRow(
+private fun PastelIconBadge(icon: ImageVector, tint: Color) {
+  Box(
+    modifier = Modifier
+      .size(40.dp)
+      .background(tint.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
+  }
+}
+
+@Composable
+private fun BadgedSwitchRow(
+  icon: ImageVector,
+  tint: Color,
   title: String,
   subtitle: String,
   checked: Boolean,
@@ -299,10 +398,11 @@ private fun SwitchRow(
   Row(
     modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) },
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-      Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    PastelIconBadge(icon, tint)
+    Column(modifier = Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
       Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -310,21 +410,28 @@ private fun SwitchRow(
 }
 
 @Composable
-private fun ActionRow(
-  icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun BadgedActionRow(
+  icon: ImageVector,
+  tint: Color,
   title: String,
   subtitle: String,
   onClick: () -> Unit,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 6.dp),
+    modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 2.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    PastelIconBadge(icon, tint)
     Column(modifier = Modifier.weight(1f)) {
-      Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+      Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
       Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    Icon(
+      Icons.Rounded.ChevronRight,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp),
+    )
   }
 }
