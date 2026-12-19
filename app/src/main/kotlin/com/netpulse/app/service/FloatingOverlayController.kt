@@ -24,14 +24,18 @@ import com.netpulse.app.domain.SpeedSample
 import kotlin.math.roundToInt
 
 /**
- * Manages a subtle translucent floating pill at the top edge of the screen.
- * - Horizontally draggable along the status bar when unlocked
- * - Renders both ↑ and ↓ lines at identical font size with tabular numerals
- * - Uses TYPE_APPLICATION_OVERLAY (requires user-granted SYSTEM_ALERT_WINDOW)
+ * Shared top-bar overlay controller supporting both:
+ * - [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY] (`Floating Pill` / `Both`)
+ * - [WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY] (`Zero-Notification` — zero shade cards!)
+ *
+ * Supports plain text (default for blending next to the clock) or translucent rounded pill background,
+ * horizontal dragging (when unlocked), X/Y slider offsets, and identical ↑/↓ font sizing.
  */
 class FloatingOverlayController(
   private val context: Context,
-  private val onOffsetChanged: (Int) -> Unit,
+  private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+  private val anchorStart: Boolean = false,
+  private val onPositionChanged: (xPx: Int, yPx: Int) -> Unit,
 ) {
   private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private val mainHandler = Handler(Looper.getMainLooper())
@@ -41,13 +45,19 @@ class FloatingOverlayController(
   private var line2: TextView? = null
   private var layoutParams: WindowManager.LayoutParams? = null
   private var isAttached = false
+  private var isDragging = false
   private var currentSettings = AppSettings()
 
   fun update(sample: SpeedSample, settings: AppSettings, visible: Boolean) {
     currentSettings = settings
-    val shouldShow = visible &&
-      (settings.indicatorMode == IndicatorMode.FLOATING_PILL || settings.indicatorMode == IndicatorMode.BOTH) &&
-      Settings.canDrawOverlays(context)
+    val isA11y = windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+    val modeMatches = if (isA11y) {
+      settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION
+    } else {
+      settings.indicatorMode == IndicatorMode.FLOATING_PILL || settings.indicatorMode == IndicatorMode.BOTH
+    }
+    val hasPerm = isA11y || Settings.canDrawOverlays(context)
+    val shouldShow = visible && modeMatches && hasPerm
 
     mainHandler.post {
       if (!shouldShow) {
@@ -67,22 +77,9 @@ class FloatingOverlayController(
   private fun attachInternal(settings: AppSettings) {
     if (isAttached) return
 
-    val density = context.resources.displayMetrics.density
-    val padH = (6 * density).roundToInt()
-    val padV = (2 * density).roundToInt()
-
-    val bg = GradientDrawable().apply {
-      shape = GradientDrawable.RECTANGLE
-      cornerRadius = 10f * density
-      setColor(Color.argb(185, 17, 22, 34))
-      setStroke((0.8f * density).roundToInt().coerceAtLeast(1), Color.argb(70, 255, 255, 255))
-    }
-
     val container = LinearLayout(context).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER_HORIZONTAL
-      background = bg
-      setPadding(padH, padV, padH, padV)
     }
 
     val first = makeTextView(settings)
@@ -93,15 +90,20 @@ class FloatingOverlayController(
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.WRAP_CONTENT,
-      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      windowType,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
       android.graphics.PixelFormat.TRANSLUCENT,
     ).apply {
-      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+      gravity = if (anchorStart) {
+        Gravity.TOP or Gravity.START
+      } else {
+        Gravity.TOP or Gravity.CENTER_HORIZONTAL
+      }
       x = settings.overlayOffsetX
-      y = (2 * density).roundToInt()
+      y = settings.overlayOffsetY
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
       } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -110,33 +112,44 @@ class FloatingOverlayController(
     }
 
     var startX = 0
+    var startY = 0
     var startTouchX = 0f
+    var startTouchY = 0f
     container.setOnTouchListener { _, event ->
       if (currentSettings.overlayLocked) return@setOnTouchListener false
       when (event.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
+          isDragging = true
           startX = params.x
+          startY = params.y
           startTouchX = event.rawX
+          startTouchY = event.rawY
           true
         }
         MotionEvent.ACTION_MOVE -> {
-          val maxOffset = (context.resources.displayMetrics.widthPixels * 0.44f).roundToInt()
-          val nextX = (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(-maxOffset, maxOffset)
+          val maxW = context.resources.displayMetrics.widthPixels
+          val nextX = if (anchorStart) {
+            (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(0, maxW - 40)
+          } else {
+            val half = (maxW * 0.45f).roundToInt()
+            (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(-half, half)
+          }
+          val nextY = (startY + (event.rawY - startTouchY)).roundToInt().coerceIn(0, 120)
           params.x = nextX
+          params.y = nextY
           runCatching { wm.updateViewLayout(container, params) }
           true
         }
         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-          onOffsetChanged(params.x)
+          isDragging = false
+          onPositionChanged(params.x, params.y)
           true
         }
         else -> false
       }
     }
 
-    val added = runCatching {
-      wm.addView(container, params)
-    }.isSuccess
+    val added = runCatching { wm.addView(container, params) }.isSuccess
     if (added) {
       rootView = container
       line1 = first
@@ -147,8 +160,30 @@ class FloatingOverlayController(
   }
 
   private fun applyContentAndStyle(sample: SpeedSample, settings: AppSettings) {
+    val root = rootView ?: return
     val first = line1 ?: return
     val second = line2 ?: return
+    val density = context.resources.displayMetrics.density
+
+    if (settings.overlayShowBackground) {
+      val padH = (6 * density).roundToInt()
+      val padV = (2 * density).roundToInt()
+      root.background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = 9f * density
+        setColor(Color.argb(190, 17, 22, 34))
+        setStroke((0.8f * density).roundToInt().coerceAtLeast(1), Color.argb(75, 255, 255, 255))
+      }
+      root.setPadding(padH, padV, padH, padV)
+      first.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+      second.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+    } else {
+      root.background = null
+      root.setPadding((2 * density).roundToInt(), 0, (2 * density).roundToInt(), 0)
+      first.setShadowLayer(2.5f, 0f, 1f, Color.argb(170, 0, 0, 0))
+      second.setShadowLayer(2.5f, 0f, 1f, Color.argb(170, 0, 0, 0))
+    }
+
     val sizeSp = settings.overlayTextSizeSp.coerceIn(8f, 14f)
     val typeface = if (settings.boldStatusIcon) {
       Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -181,14 +216,11 @@ class FloatingOverlayController(
       }
     }
 
-    // Keep position synced when Reset Position is tapped in Settings.
+    // Sync X/Y layout immediately from Settings sliders when not actively dragging.
     val params = layoutParams
-    val root = rootView
-    if (params != null && root != null && settings.overlayLocked && params.x != settings.overlayOffsetX) {
+    if (params != null && !isDragging && (params.x != settings.overlayOffsetX || params.y != settings.overlayOffsetY)) {
       params.x = settings.overlayOffsetX
-      runCatching { wm.updateViewLayout(root, params) }
-    } else if (params != null && root != null && settings.overlayOffsetX == 0 && params.x != 0) {
-      params.x = 0
+      params.y = settings.overlayOffsetY
       runCatching { wm.updateViewLayout(root, params) }
     }
   }
@@ -209,7 +241,7 @@ class FloatingOverlayController(
     setTextColor(Color.WHITE)
     setTextSize(TypedValue.COMPLEX_UNIT_SP, settings.overlayTextSizeSp.coerceIn(8f, 14f))
     includeFontPadding = false
-    setLineSpacing(0f, 0.95f)
+    setLineSpacing(0f, 0.92f)
     fontFeatureSettings = "tnum"
     gravity = Gravity.CENTER
   }

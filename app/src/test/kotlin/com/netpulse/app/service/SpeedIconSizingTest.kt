@@ -34,5 +34,6 @@ class SpeedIconSizingTest {
     assertEquals(IndicatorMode.STATUS_BAR, IndicatorMode.fromStored("UNKNOWN"))
     assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("FLOATING_PILL"))
     assertEquals(IndicatorMode.BOTH, IndicatorMode.fromStored("BOTH"))
+    assertEquals(IndicatorMode.ZERO_NOTIFICATION, IndicatorMode.fromStored("ZERO_NOTIFICATION"))
   }
 }

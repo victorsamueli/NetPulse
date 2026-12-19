@@ -14,6 +14,7 @@
 }
 -keep class * extends androidx.work.InputMerger { public <init>(); }
 -keep class com.netpulse.app.service.SpeedWatchdogWorker { *; }
+-keep class com.netpulse.app.service.NetPulseAccessibilityService { *; }
 
 # OkHttp / Okio optional references
 -dontwarn okhttp3.**

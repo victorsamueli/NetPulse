@@ -12,7 +12,8 @@ enum class DisplayMode(val label: String) {
 enum class IndicatorMode(val label: String) {
   STATUS_BAR("Status Bar"),
   FLOATING_PILL("Floating Pill"),
-  BOTH("Both");
+  BOTH("Both"),
+  ZERO_NOTIFICATION("Zero-Notification");
 
   companion object {
     fun fromStored(raw: String?): IndicatorMode =
@@ -84,6 +85,8 @@ data class AppSettings(
   val overlayLocked: Boolean = false,
   val overlayTextSizeSp: Float = 10f,
   val overlayOffsetX: Int = 0,
+  val overlayOffsetY: Int = 6,
+  val overlayShowBackground: Boolean = false,
   val keepAliveInBackground: Boolean = true,
 )
 

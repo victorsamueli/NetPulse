@@ -95,6 +95,9 @@ fun SettingsScreen(
   onSetIndicatorMode: (IndicatorMode) -> Unit = {},
   onSetOverlayLocked: (Boolean) -> Unit = {},
   onSetOverlayTextSize: (Float) -> Unit = {},
+  onSetOverlayOffsetX: (Int) -> Unit = {},
+  onSetOverlayOffsetY: (Int) -> Unit = {},
+  onSetOverlayShowBackground: (Boolean) -> Unit = {},
   onResetOverlayPosition: () -> Unit = {},
   onSetKeepAlive: (Boolean) -> Unit = {},
 ) {
@@ -188,29 +191,66 @@ fun SettingsScreen(
           FilterChip(selected = settings.indicatorMode == mode, onClick = { onSetIndicatorMode(mode) }, label = { Text(mode.label) })
         }
       }
-      if (settings.indicatorMode == IndicatorMode.FLOATING_PILL || settings.indicatorMode == IndicatorMode.BOTH) {
-        val overlayAllowed = PermissionHelper.canDrawOverlays(context)
-        if (!overlayAllowed) {
+      val isOverlayMode = settings.indicatorMode == IndicatorMode.FLOATING_PILL ||
+        settings.indicatorMode == IndicatorMode.BOTH ||
+        settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION
+      if (isOverlayMode) {
+        if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) {
+          val a11yEnabledState = androidx.compose.runtime.remember {
+            androidx.compose.runtime.mutableStateOf(PermissionHelper.isAccessibilityEnabled(context))
+          }
+          androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+            a11yEnabledState.value = PermissionHelper.isAccessibilityEnabled(context)
+          }
+          val a11yEnabled = a11yEnabledState.value
           BadgedActionRow(
-            icon = Icons.Rounded.Layers,
-            tint = Color(0xFFF59E0B),
-            title = "Grant Overlay Permission",
-            subtitle = "Required to display the floating top-bar pill",
-            onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
+            icon = Icons.Rounded.Security,
+            tint = if (a11yEnabled) Color(0xFF00C896) else Color(0xFFF59E0B),
+            title = if (a11yEnabled) "Accessibility Service Active" else "Enable Accessibility Service",
+            subtitle = if (a11yEnabled) {
+              "Zero notification cards · screen content is never read"
+            } else {
+              "Tap to enable NetPulse Status-Bar Speed (Android 13+ sideloads: allow restricted settings in App Info → ⋮ first)"
+            },
+            onClick = { PermissionHelper.openAccessibilitySettings(context) },
           )
+          if (!a11yEnabled) {
+            TextButton(onClick = { PermissionHelper.openAppDetailsSettings(context) }) {
+              Text("Open App Info (Restricted Settings)")
+            }
+          }
+        } else {
+          val overlayAllowed = PermissionHelper.canDrawOverlays(context)
+          if (!overlayAllowed) {
+            BadgedActionRow(
+              icon = Icons.Rounded.Layers,
+              tint = Color(0xFFF59E0B),
+              title = "Grant Overlay Permission",
+              subtitle = "Required to display the floating top-bar pill",
+              onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
+            )
+          }
         }
+        BadgedSwitchRow(
+          icon = Icons.Rounded.Layers,
+          tint = Color(0xFF8B5CF6),
+          title = "Show Pill Background",
+          subtitle = "Off = plain text next to clock · On = rounded dark pill",
+          checked = settings.overlayShowBackground,
+          onCheckedChange = onSetOverlayShowBackground,
+        )
         BadgedSwitchRow(
           icon = Icons.Rounded.Lock,
           tint = Color(0xFF4F8CFF),
           title = "Lock Pill Position",
-          subtitle = if (settings.overlayLocked) "Unlock to drag left/right along top bar" else "Drag the pill along the top bar anytime",
+          subtitle = if (settings.overlayLocked) "Unlock to drag along top bar" else "Drag directly on the status bar or use sliders below",
           checked = settings.overlayLocked,
           onCheckedChange = onSetOverlayLocked,
         )
         Column {
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-              "Pill Text Size: ${settings.overlayTextSizeSp.roundToInt()} sp",
+              "Text Size: ${settings.overlayTextSizeSp.roundToInt()} sp",
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -222,9 +262,35 @@ fun SettingsScreen(
             valueRange = 8f..14f,
             steps = 5,
           )
+          val maxX = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) 800f else 420f
+          val minX = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) 0f else -420f
+          Text(
+            "Horizontal Position (X): ${settings.overlayOffsetX} px",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Slider(
+            value = settings.overlayOffsetX.toFloat().coerceIn(minX, maxX),
+            onValueChange = { onSetOverlayOffsetX(it.roundToInt()) },
+            valueRange = minX..maxX,
+          )
+          Text(
+            "Vertical Position (Y): ${settings.overlayOffsetY} px",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Slider(
+            value = settings.overlayOffsetY.toFloat().coerceIn(0f, 96f),
+            onValueChange = { onSetOverlayOffsetY(it.roundToInt()) },
+            valueRange = 0f..96f,
+          )
         }
         Text(
-          "In Floating Pill mode, NetPulse uses a minimal collapsed background notification (required by Android) so you get no big shade card or duplicate icon.",
+          text = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) {
+            "Zero-Notification mode shows NO NetPulse card and NO 'displaying over other apps' card in the shade."
+          } else {
+            "Floating Pill mode uses a minimal background notification. For zero shade cards, switch to Zero-Notification mode."
+          },
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

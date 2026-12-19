@@ -49,6 +49,8 @@ class SettingsRepository(private val context: Context) {
     val OVERLAY_LOCKED = booleanPreferencesKey("overlay_locked")
     val OVERLAY_TEXT_SIZE_SP = floatPreferencesKey("overlay_text_size_sp")
     val OVERLAY_OFFSET_X = intPreferencesKey("overlay_offset_x")
+    val OVERLAY_OFFSET_Y = intPreferencesKey("overlay_offset_y")
+    val OVERLAY_SHOW_BG = booleanPreferencesKey("overlay_show_background")
     val KEEP_ALIVE_BG = booleanPreferencesKey("keep_alive_in_background")
   }
 
@@ -82,6 +84,8 @@ class SettingsRepository(private val context: Context) {
         overlayLocked = prefs[Keys.OVERLAY_LOCKED] ?: false,
         overlayTextSizeSp = (prefs[Keys.OVERLAY_TEXT_SIZE_SP] ?: 10f).coerceIn(8f, 14f),
         overlayOffsetX = prefs[Keys.OVERLAY_OFFSET_X] ?: 0,
+        overlayOffsetY = prefs[Keys.OVERLAY_OFFSET_Y] ?: 6,
+        overlayShowBackground = prefs[Keys.OVERLAY_SHOW_BG] ?: false,
         keepAliveInBackground = prefs[Keys.KEEP_ALIVE_BG] ?: true,
       )
     }
@@ -176,6 +180,14 @@ class SettingsRepository(private val context: Context) {
 
   suspend fun setOverlayOffsetX(offsetX: Int) = context.netPulseDataStore.edit {
     it[Keys.OVERLAY_OFFSET_X] = offsetX
+  }
+
+  suspend fun setOverlayOffsetY(offsetY: Int) = context.netPulseDataStore.edit {
+    it[Keys.OVERLAY_OFFSET_Y] = offsetY.coerceIn(0, 120)
+  }
+
+  suspend fun setOverlayShowBackground(show: Boolean) = context.netPulseDataStore.edit {
+    it[Keys.OVERLAY_SHOW_BG] = show
   }
 
   suspend fun setKeepAliveInBackground(enabled: Boolean) = context.netPulseDataStore.edit {

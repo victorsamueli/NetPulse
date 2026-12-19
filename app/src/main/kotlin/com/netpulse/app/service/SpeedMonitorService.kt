@@ -107,9 +107,15 @@ class SpeedMonitorService : Service() {
     isScreenOn = pm.isInteractive
 
     val container = (application as NetPulseApp).container
-    overlayController = FloatingOverlayController(this) { offsetX ->
-      scope.launch { container.settingsRepository.setOverlayOffsetX(offsetX) }
-    }
+    overlayController = FloatingOverlayController(
+      context = this,
+      onPositionChanged = { offsetX, offsetY ->
+        scope.launch {
+          container.settingsRepository.setOverlayOffsetX(offsetX)
+          container.settingsRepository.setOverlayOffsetY(offsetY)
+        }
+      },
+    )
 
     NotificationFactory.ensureChannels(this)
     registerScreenReceiver()
@@ -118,6 +124,11 @@ class SpeedMonitorService : Service() {
     settingsJob = scope.launch {
       container.settingsRepository.settings.collect { settings ->
         currentSettings = settings
+        if (settings.indicatorMode == com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION) {
+          overlayController.remove()
+          stopSelf()
+          return@collect
+        }
         SpeedWatchdogWorker.scheduleIfEnabled(this@SpeedMonitorService, settings.keepAliveInBackground)
         overlayController.update(
           sample = container.stateHolder.state.value.currentSample,
@@ -312,7 +323,9 @@ class SpeedMonitorService : Service() {
     overlayController.remove()
     runCatching { unregisterReceiver(screenReceiver) }
     runCatching { cm.unregisterNetworkCallback(networkCallback) }
-    (application as NetPulseApp).container.stateHolder.markStopped()
+    if (currentSettings.indicatorMode != com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION) {
+      (application as NetPulseApp).container.stateHolder.markStopped()
+    }
     SpeedTileService.requestTileUpdate(this)
     scope.cancel()
     super.onDestroy()

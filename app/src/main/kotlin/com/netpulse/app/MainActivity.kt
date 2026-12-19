@@ -243,6 +243,9 @@ class MainActivity : ComponentActivity() {
                   onSetIndicatorMode = vm::setIndicatorMode,
                   onSetOverlayLocked = vm::setOverlayLocked,
                   onSetOverlayTextSize = vm::setOverlayTextSizeSp,
+                  onSetOverlayOffsetX = vm::setOverlayOffsetX,
+                  onSetOverlayOffsetY = vm::setOverlayOffsetY,
+                  onSetOverlayShowBackground = vm::setOverlayShowBackground,
                   onResetOverlayPosition = vm::resetOverlayPosition,
                   onSetKeepAlive = vm::setKeepAliveInBackground,
                 )
