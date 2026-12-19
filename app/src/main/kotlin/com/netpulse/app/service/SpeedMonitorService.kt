@@ -124,11 +124,6 @@ class SpeedMonitorService : Service() {
     settingsJob = scope.launch {
       container.settingsRepository.settings.collect { settings ->
         currentSettings = settings
-        if (settings.indicatorMode == com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION) {
-          overlayController.remove()
-          stopSelf()
-          return@collect
-        }
         SpeedWatchdogWorker.scheduleIfEnabled(this@SpeedMonitorService, settings.keepAliveInBackground)
         overlayController.update(
           sample = container.stateHolder.state.value.currentSample,
@@ -323,9 +318,7 @@ class SpeedMonitorService : Service() {
     overlayController.remove()
     runCatching { unregisterReceiver(screenReceiver) }
     runCatching { cm.unregisterNetworkCallback(networkCallback) }
-    if (currentSettings.indicatorMode != com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION) {
-      (application as NetPulseApp).container.stateHolder.markStopped()
-    }
+    (application as NetPulseApp).container.stateHolder.markStopped()
     SpeedTileService.requestTileUpdate(this)
     scope.cancel()
     super.onDestroy()

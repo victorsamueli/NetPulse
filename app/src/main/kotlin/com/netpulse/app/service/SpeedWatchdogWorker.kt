@@ -20,9 +20,7 @@ class SpeedWatchdogWorker(
     val app = applicationContext as? NetPulseApp ?: return Result.success()
     val settings = app.container.settingsRepository.settings.first()
     val running = app.container.stateHolder.state.value.isRunning
-    if (settings.monitoringEnabled && settings.keepAliveInBackground &&
-      settings.indicatorMode != com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION &&
-      !running &&
+    if (settings.monitoringEnabled && settings.keepAliveInBackground && !running &&
       NotificationFactory.hasNotificationPermission(applicationContext)
     ) {
       runCatching { app.container.serviceController.start() }

@@ -12,12 +12,14 @@ enum class DisplayMode(val label: String) {
 enum class IndicatorMode(val label: String) {
   STATUS_BAR("Status Bar"),
   FLOATING_PILL("Floating Pill"),
-  BOTH("Both"),
-  ZERO_NOTIFICATION("Zero-Notification");
+  BOTH("Both");
 
   companion object {
-    fun fromStored(raw: String?): IndicatorMode =
-      entries.firstOrNull { it.name == raw } ?: STATUS_BAR
+    /** Safely migrates legacy stored values (e.g. removed ZERO_NOTIFICATION -> FLOATING_PILL). */
+    fun fromStored(raw: String?): IndicatorMode = when (raw) {
+      "ZERO_NOTIFICATION" -> FLOATING_PILL
+      else -> entries.firstOrNull { it.name == raw } ?: STATUS_BAR
+    }
   }
 }
 

@@ -192,50 +192,23 @@ fun SettingsScreen(
         }
       }
       val isOverlayMode = settings.indicatorMode == IndicatorMode.FLOATING_PILL ||
-        settings.indicatorMode == IndicatorMode.BOTH ||
-        settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION
+        settings.indicatorMode == IndicatorMode.BOTH
       if (isOverlayMode) {
-        if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) {
-          val a11yEnabledState = androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableStateOf(PermissionHelper.isAccessibilityEnabled(context))
-          }
-          androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-            a11yEnabledState.value = PermissionHelper.isAccessibilityEnabled(context)
-          }
-          val a11yEnabled = a11yEnabledState.value
+        val overlayAllowed = PermissionHelper.canDrawOverlays(context)
+        if (!overlayAllowed) {
           BadgedActionRow(
-            icon = Icons.Rounded.Security,
-            tint = if (a11yEnabled) Color(0xFF00C896) else Color(0xFFF59E0B),
-            title = if (a11yEnabled) "Accessibility Service Active" else "Enable Accessibility Service",
-            subtitle = if (a11yEnabled) {
-              "Zero notification cards · screen content is never read"
-            } else {
-              "Tap to enable NetPulse Status-Bar Speed (Android 13+ sideloads: allow restricted settings in App Info → ⋮ first)"
-            },
-            onClick = { PermissionHelper.openAccessibilitySettings(context) },
+            icon = Icons.Rounded.Layers,
+            tint = Color(0xFFF59E0B),
+            title = "Grant Overlay Permission",
+            subtitle = "Required to display the floating top-bar pill",
+            onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
           )
-          if (!a11yEnabled) {
-            TextButton(onClick = { PermissionHelper.openAppDetailsSettings(context) }) {
-              Text("Open App Info (Restricted Settings)")
-            }
-          }
-        } else {
-          val overlayAllowed = PermissionHelper.canDrawOverlays(context)
-          if (!overlayAllowed) {
-            BadgedActionRow(
-              icon = Icons.Rounded.Layers,
-              tint = Color(0xFFF59E0B),
-              title = "Grant Overlay Permission",
-              subtitle = "Required to display the floating top-bar pill",
-              onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
-            )
-          }
         }
         BadgedSwitchRow(
           icon = Icons.Rounded.Layers,
           tint = Color(0xFF8B5CF6),
           title = "Show Pill Background",
-          subtitle = "Off = plain text next to clock · On = rounded dark pill",
+          subtitle = "Off = plain text · On = rounded dark pill",
           checked = settings.overlayShowBackground,
           onCheckedChange = onSetOverlayShowBackground,
         )
@@ -262,17 +235,15 @@ fun SettingsScreen(
             valueRange = 8f..14f,
             steps = 5,
           )
-          val maxX = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) 800f else 420f
-          val minX = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) 0f else -420f
           Text(
             "Horizontal Position (X): ${settings.overlayOffsetX} px",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
           Slider(
-            value = settings.overlayOffsetX.toFloat().coerceIn(minX, maxX),
+            value = settings.overlayOffsetX.toFloat().coerceIn(-420f, 420f),
             onValueChange = { onSetOverlayOffsetX(it.roundToInt()) },
-            valueRange = minX..maxX,
+            valueRange = -420f..420f,
           )
           Text(
             "Vertical Position (Y): ${settings.overlayOffsetY} px",
@@ -286,11 +257,8 @@ fun SettingsScreen(
           )
         }
         Text(
-          text = if (settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION) {
-            "Zero-Notification mode shows NO NetPulse card and NO 'displaying over other apps' card in the shade."
-          } else {
-            "Floating Pill mode uses a minimal background notification. For zero shade cards, switch to Zero-Notification mode."
-          },
+          "In Floating Pill mode, NetPulse uses a minimal collapsed background notification (required by Android). " +
+            "To hide Android's 'displaying over other apps' notice, switch to Status Bar mode or silence that system notice in App Info.",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

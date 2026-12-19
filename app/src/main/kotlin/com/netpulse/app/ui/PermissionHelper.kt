@@ -14,17 +14,6 @@ object PermissionHelper {
 
   fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
 
-  fun isAccessibilityEnabled(context: Context): Boolean =
-    com.netpulse.app.service.NetPulseAccessibilityService.isServiceEnabled(context)
-
-  fun openAccessibilitySettings(context: Context) {
-    runCatching {
-      context.startActivity(
-        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-      )
-    }.onFailure { openAppDetailsSettings(context) }
-  }
-
   fun openOverlayPermissionSettings(context: Context) {
     val intent = Intent(
       Settings.ACTION_MANAGE_OVERLAY_PERMISSION,

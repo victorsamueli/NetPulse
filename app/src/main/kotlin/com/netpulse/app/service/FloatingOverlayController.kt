@@ -24,17 +24,14 @@ import com.netpulse.app.domain.SpeedSample
 import kotlin.math.roundToInt
 
 /**
- * Shared top-bar overlay controller supporting both:
- * - [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY] (`Floating Pill` / `Both`)
- * - [WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY] (`Zero-Notification` — zero shade cards!)
+ * Top-bar overlay controller using [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY]
+ * (`Floating Pill` / `Both`).
  *
- * Supports plain text (default for blending next to the clock) or translucent rounded pill background,
- * horizontal dragging (when unlocked), X/Y slider offsets, and identical ↑/↓ font sizing.
+ * Supports plain text (default for blending neatly in the status bar) or translucent rounded pill
+ * background, dragging (when unlocked), X/Y slider offsets, and identical ↑/↓ font sizing.
  */
 class FloatingOverlayController(
   private val context: Context,
-  private val windowType: Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-  private val anchorStart: Boolean = false,
   private val onPositionChanged: (xPx: Int, yPx: Int) -> Unit,
 ) {
   private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -50,14 +47,9 @@ class FloatingOverlayController(
 
   fun update(sample: SpeedSample, settings: AppSettings, visible: Boolean) {
     currentSettings = settings
-    val isA11y = windowType == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-    val modeMatches = if (isA11y) {
-      settings.indicatorMode == IndicatorMode.ZERO_NOTIFICATION
-    } else {
-      settings.indicatorMode == IndicatorMode.FLOATING_PILL || settings.indicatorMode == IndicatorMode.BOTH
-    }
-    val hasPerm = isA11y || Settings.canDrawOverlays(context)
-    val shouldShow = visible && modeMatches && hasPerm
+    val modeMatches = settings.indicatorMode == IndicatorMode.FLOATING_PILL ||
+      settings.indicatorMode == IndicatorMode.BOTH
+    val shouldShow = visible && modeMatches && Settings.canDrawOverlays(context)
 
     mainHandler.post {
       if (!shouldShow) {
@@ -90,18 +82,14 @@ class FloatingOverlayController(
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.WRAP_CONTENT,
-      windowType,
+      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
       android.graphics.PixelFormat.TRANSLUCENT,
     ).apply {
-      gravity = if (anchorStart) {
-        Gravity.TOP or Gravity.START
-      } else {
-        Gravity.TOP or Gravity.CENTER_HORIZONTAL
-      }
+      gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
       x = settings.overlayOffsetX
       y = settings.overlayOffsetY
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -128,12 +116,8 @@ class FloatingOverlayController(
         }
         MotionEvent.ACTION_MOVE -> {
           val maxW = context.resources.displayMetrics.widthPixels
-          val nextX = if (anchorStart) {
-            (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(0, maxW - 40)
-          } else {
-            val half = (maxW * 0.45f).roundToInt()
-            (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(-half, half)
-          }
+          val half = (maxW * 0.45f).roundToInt()
+          val nextX = (startX + (event.rawX - startTouchX)).roundToInt().coerceIn(-half, half)
           val nextY = (startY + (event.rawY - startTouchY)).roundToInt().coerceIn(0, 120)
           params.x = nextX
           params.y = nextY

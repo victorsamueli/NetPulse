@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -70,12 +69,11 @@ class SpeedTileService : TileService() {
     val nextEnabled = !currentlyRunning
     scope.launch(Dispatchers.IO) {
       app.container.settingsRepository.setMonitoringEnabled(nextEnabled)
-      val mode = app.container.settingsRepository.settings.first().indicatorMode
-      if (mode != com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION) {
-        if (nextEnabled) app.container.serviceController.start() else app.container.serviceController.stop()
-      } else {
-        app.container.serviceController.stop()
-      }
+    }
+    if (nextEnabled) {
+      app.container.serviceController.start()
+    } else {
+      app.container.serviceController.stop()
     }
     qsTile?.let { tile ->
       tile.state = if (nextEnabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE

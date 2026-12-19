@@ -21,9 +21,7 @@ class BootReceiver : BroadcastReceiver() {
       try {
         val app = context.applicationContext as NetPulseApp
         val settings = app.container.settingsRepository.settings.first()
-        if (settings.monitoringEnabled &&
-          settings.indicatorMode != com.netpulse.app.domain.IndicatorMode.ZERO_NOTIFICATION
-        ) {
+        if (settings.monitoringEnabled) {
           app.container.serviceController.start()
           SpeedWatchdogWorker.scheduleIfEnabled(context, settings.keepAliveInBackground)
         }

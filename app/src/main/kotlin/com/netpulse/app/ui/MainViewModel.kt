@@ -100,13 +100,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setMonitoring(enabled: Boolean) {
     viewModelScope.launch {
       container.settingsRepository.setMonitoringEnabled(enabled)
-      val mode = settings.value.indicatorMode
-      if (mode == IndicatorMode.ZERO_NOTIFICATION) {
-        // NetPulseAccessibilityService observes monitoringEnabled directly; keep FGS stopped.
-        container.serviceController.stop()
-      } else {
-        if (enabled) container.serviceController.start() else container.serviceController.stop()
-      }
+      if (enabled) container.serviceController.start() else container.serviceController.stop()
     }
   }
 
@@ -214,16 +208,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   }
   fun setIndicatorMode(mode: IndicatorMode) = viewModelScope.launch {
     container.settingsRepository.setIndicatorMode(mode)
-    if (mode == IndicatorMode.ZERO_NOTIFICATION && settings.value.overlayOffsetX <= 0) {
-      // Place cleanly beside the clock on first switch to Zero-Notification mode.
-      container.settingsRepository.setOverlayOffsetX(148)
-    }
-    val enabled = settings.value.monitoringEnabled
-    if (mode == IndicatorMode.ZERO_NOTIFICATION) {
-      container.serviceController.stop()
-    } else if (enabled) {
-      container.serviceController.start()
-    }
   }
   fun setOverlayLocked(locked: Boolean) = viewModelScope.launch {
     container.settingsRepository.setOverlayLocked(locked)

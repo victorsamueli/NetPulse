@@ -5,6 +5,4 @@
     <string name="notification_channel_desc">Shows real-time upload and download speed in the status bar.</string>
     <string name="alert_channel_name">Data Cap Alerts</string>
     <string name="alert_channel_desc">Alerts when daily or monthly data usage approaches your limit.</string>
-    <string name="accessibility_service_label">NetPulse Status-Bar Speed</string>
-    <string name="accessibility_service_desc">Displays live upload and download speed next to the clock with zero notification cards. Cannot read screen content or app activity.</string>
 </resources>

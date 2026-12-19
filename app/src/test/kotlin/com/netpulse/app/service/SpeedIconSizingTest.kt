@@ -29,11 +29,11 @@ class SpeedIconSizingTest {
   }
 
   @Test
-  fun indicatorModeFallbackDefaultsToStatusBar() {
+  fun indicatorModeFallbackDefaultsAndMigratesSafely() {
     assertEquals(IndicatorMode.STATUS_BAR, IndicatorMode.fromStored(null))
     assertEquals(IndicatorMode.STATUS_BAR, IndicatorMode.fromStored("UNKNOWN"))
     assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("FLOATING_PILL"))
+    assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("ZERO_NOTIFICATION"))
     assertEquals(IndicatorMode.BOTH, IndicatorMode.fromStored("BOTH"))
-    assertEquals(IndicatorMode.ZERO_NOTIFICATION, IndicatorMode.fromStored("ZERO_NOTIFICATION"))
   }
 }
