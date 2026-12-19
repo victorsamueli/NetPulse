@@ -1,6 +1,8 @@
 package com.netpulse.app.service
 
+import android.app.AlarmManager
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,6 +15,7 @@ import android.net.TrafficStats
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.netpulse.app.NetPulseApp
@@ -31,12 +34,10 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
- * Battery-aware, zero-allocation foreground service showing live upload/download speed.
- * - Uses FOREGROUND_SERVICE_TYPE_SPECIAL_USE (no Android 15 6h dataSync cap)
- * - Uses monotonic elapsedRealtime via [SpeedCalculator]
- * - Reuses a single 96×96 ALPHA_8 bitmap in [SpeedIconRenderer]
+ * Battery-aware foreground service driving both the status-bar icon and optional Floating Top-Bar Pill.
+ * - stopWithTask="false" + onTaskRemoved AlarmManager restart keeps monitoring alive after swiping Recents
+ * - Equal-size ↑/↓ ARGB_8888 status-bar icon + IMPORTANCE_MIN collapsed notification for overlay-only mode
  * - Pauses sampling on ACTION_SCREEN_OFF and resumes immediately on ACTION_SCREEN_ON
- * - Guards every notify() call with POST_NOTIFICATIONS check
  */
 class SpeedMonitorService : Service() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -45,6 +46,7 @@ class SpeedMonitorService : Service() {
 
   private lateinit var nm: NotificationManager
   private lateinit var cm: ConnectivityManager
+  private lateinit var overlayController: FloatingOverlayController
 
   @Volatile private var currentSettings = AppSettings()
   @Volatile private var isScreenOn = true
@@ -67,6 +69,7 @@ class SpeedMonitorService : Service() {
           if (currentSettings.pauseOnScreenOff) {
             calculator.reset()
             container.stateHolder.setScreenPaused(true)
+            overlayController.update(SpeedSample.ZERO, currentSettings, visible = false)
           }
         }
         Intent.ACTION_SCREEN_ON -> {
@@ -103,14 +106,24 @@ class SpeedMonitorService : Service() {
     val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
     isScreenOn = pm.isInteractive
 
+    val container = (application as NetPulseApp).container
+    overlayController = FloatingOverlayController(this) { offsetX ->
+      scope.launch { container.settingsRepository.setOverlayOffsetX(offsetX) }
+    }
+
     NotificationFactory.ensureChannels(this)
     registerScreenReceiver()
     runCatching { cm.registerDefaultNetworkCallback(networkCallback) }
 
-    val container = (application as NetPulseApp).container
     settingsJob = scope.launch {
       container.settingsRepository.settings.collect { settings ->
         currentSettings = settings
+        SpeedWatchdogWorker.scheduleIfEnabled(this@SpeedMonitorService, settings.keepAliveInBackground)
+        overlayController.update(
+          sample = container.stateHolder.state.value.currentSample,
+          settings = settings,
+          visible = isScreenOn || !settings.pauseOnScreenOff,
+        )
       }
     }
   }
@@ -152,6 +165,33 @@ class SpeedMonitorService : Service() {
     return START_STICKY
   }
 
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    if (currentSettings.keepAliveInBackground && currentSettings.monitoringEnabled) {
+      scheduleRestartAlarm()
+    }
+    super.onTaskRemoved(rootIntent)
+  }
+
+  private fun scheduleRestartAlarm() {
+    val restartIntent = Intent(applicationContext, SpeedMonitorService::class.java).apply {
+      action = ACTION_START
+    }
+    val pending = PendingIntent.getForegroundService(
+      applicationContext,
+      42,
+      restartIntent,
+      PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+    )
+    val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    runCatching {
+      am.setAndAllowWhileIdle(
+        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+        SystemClock.elapsedRealtime() + TASK_REMOVED_RESTART_DELAY_MS,
+        pending,
+      )
+    }
+  }
+
   private fun startSamplingLoop() {
     if (samplingJob?.isActive == true) return
     val container = (application as NetPulseApp).container
@@ -161,13 +201,11 @@ class SpeedMonitorService : Service() {
         val settings = currentSettings
         val nowMs = container.clock.elapsedRealtimeMs()
 
-        // Pause polling while screen is off when enabled.
         if (!isScreenOn && settings.pauseOnScreenOff) {
           delay(1_000L)
           continue
         }
 
-        // Periodically refresh Wi-Fi/Mobile totals from NetworkStatsManager + persist to SQLite.
         if (nowMs - lastUsageRefreshMs >= USAGE_REFRESH_INTERVAL_MS) {
           lastUsageRefreshMs = nowMs
           refreshLinkInfo()
@@ -191,7 +229,6 @@ class SpeedMonitorService : Service() {
 
         container.stateHolder.publishSample(sample)
 
-        // Track idle duration for optional idle-hide.
         val isIdle = if (settings.idleHideBytesPerSec > 0L) {
           val below = sample.totalBytesPerSec < settings.idleHideBytesPerSec
           if (below) {
@@ -206,6 +243,9 @@ class SpeedMonitorService : Service() {
           false
         }
 
+        val hiddenForOfflineOrIdle = (!isOnline && settings.hideWhenOffline) || isIdle
+        overlayController.update(sample, settings, visible = !hiddenForOfflineOrIdle)
+
         if (NotificationFactory.hasNotificationPermission(this@SpeedMonitorService)) {
           val notification = NotificationFactory.buildSpeedNotification(
             context = this@SpeedMonitorService,
@@ -213,7 +253,7 @@ class SpeedMonitorService : Service() {
             sample = sample,
             settings = settings,
             todayUsage = container.stateHolder.state.value.todayUsage,
-            isOffline = (!isOnline && settings.hideWhenOffline) || isIdle,
+            isOffline = hiddenForOfflineOrIdle,
           )
           nm.notify(NotificationFactory.SPEED_NOTIFICATION_ID, notification)
         }
@@ -269,6 +309,7 @@ class SpeedMonitorService : Service() {
     samplingJob?.cancel()
     settingsJob?.cancel()
     offlineGraceJob?.cancel()
+    overlayController.remove()
     runCatching { unregisterReceiver(screenReceiver) }
     runCatching { cm.unregisterNetworkCallback(networkCallback) }
     (application as NetPulseApp).container.stateHolder.markStopped()
@@ -284,5 +325,6 @@ class SpeedMonitorService : Service() {
     const val ACTION_STOP = "com.netpulse.app.action.STOP"
     private const val NETWORK_TRANSITION_GRACE_MS = 2_000L
     private const val USAGE_REFRESH_INTERVAL_MS = 60_000L
+    private const val TASK_REMOVED_RESTART_DELAY_MS = 1_500L
   }
 }

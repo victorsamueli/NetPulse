@@ -9,6 +9,17 @@ enum class DisplayMode(val label: String) {
   TOTAL("Total"),
 }
 
+enum class IndicatorMode(val label: String) {
+  STATUS_BAR("Status Bar"),
+  FLOATING_PILL("Floating Pill"),
+  BOTH("Both");
+
+  companion object {
+    fun fromStored(raw: String?): IndicatorMode =
+      entries.firstOrNull { it.name == raw } ?: STATUS_BAR
+  }
+}
+
 enum class UnitType(val label: String) {
   BYTES("Bytes/s (KB/s, MB/s)"),
   BITS("Bits/s (Kbps, Mbps)"),
@@ -69,6 +80,11 @@ data class AppSettings(
   val mlabConsentAccepted: Boolean = false,
   val billingCycleDay: Int = 1,
   val guidedTourCompleted: Boolean = false,
+  val indicatorMode: IndicatorMode = IndicatorMode.STATUS_BAR,
+  val overlayLocked: Boolean = false,
+  val overlayTextSizeSp: Float = 10f,
+  val overlayOffsetX: Int = 0,
+  val keepAliveInBackground: Boolean = true,
 )
 
 data class SpeedSample(

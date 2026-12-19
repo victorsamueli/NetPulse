@@ -11,6 +11,7 @@ import com.netpulse.app.domain.AppUsage
 import com.netpulse.app.domain.DailyUsage
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.HistoryRange
+import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedTestPhase
 import com.netpulse.app.domain.SpeedTestResult
@@ -204,6 +205,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setBillingCycleDay(day: Int) = viewModelScope.launch { container.settingsRepository.setBillingCycleDay(day) }
   fun setGuidedTourCompleted(completed: Boolean) = viewModelScope.launch {
     container.settingsRepository.setGuidedTourCompleted(completed)
+  }
+  fun setIndicatorMode(mode: IndicatorMode) = viewModelScope.launch {
+    container.settingsRepository.setIndicatorMode(mode)
+  }
+  fun setOverlayLocked(locked: Boolean) = viewModelScope.launch {
+    container.settingsRepository.setOverlayLocked(locked)
+  }
+  fun setOverlayTextSizeSp(sizeSp: Float) = viewModelScope.launch {
+    container.settingsRepository.setOverlayTextSizeSp(sizeSp)
+  }
+  fun resetOverlayPosition() = viewModelScope.launch {
+    container.settingsRepository.setOverlayOffsetX(0)
+  }
+  fun setKeepAliveInBackground(enabled: Boolean) = viewModelScope.launch {
+    container.settingsRepository.setKeepAliveInBackground(enabled)
   }
 
   fun getElapsedNowMs(): Long = container.clock.elapsedRealtimeMs()

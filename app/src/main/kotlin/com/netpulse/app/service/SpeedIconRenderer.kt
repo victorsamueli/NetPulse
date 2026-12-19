@@ -62,8 +62,17 @@ class SpeedIconRenderer {
       DisplayMode.BOTH -> {
         val up = "↑" + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
         val down = "↓" + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
-        drawFittedText(target, up, UP_BASELINE_PX, TWO_LINE_TEXT_SIZE)
-        drawFittedText(target, down, DOWN_BASELINE_PX, TWO_LINE_TEXT_SIZE)
+        // Use ONE shared font size so up and down lines always match pixel-for-pixel.
+        paint.textSize = TWO_LINE_TEXT_SIZE
+        val sharedSize = computeSharedTextSize(
+          measuredFirst = paint.measureText(up),
+          measuredSecond = paint.measureText(down),
+          maxWidth = MAX_TEXT_WIDTH,
+          baseSize = TWO_LINE_TEXT_SIZE,
+        )
+        paint.textSize = sharedSize
+        target.drawText(up, SIZE_PX / 2f, UP_BASELINE_PX, paint)
+        target.drawText(down, SIZE_PX / 2f, DOWN_BASELINE_PX, paint)
       }
       DisplayMode.DOWNLOAD -> {
         val down = SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
@@ -97,5 +106,20 @@ class SpeedIconRenderer {
     private const val UP_BASELINE_PX = 40f
     private const val DOWN_BASELINE_PX = 86f
     private const val SINGLE_BASELINE_PX = 64f
+
+    /** Returns the single text size guaranteed to fit both lines equally inside [maxWidth]. */
+    fun computeSharedTextSize(
+      measuredFirst: Float,
+      measuredSecond: Float,
+      maxWidth: Float,
+      baseSize: Float,
+    ): Float {
+      val widest = maxOf(measuredFirst, measuredSecond)
+      return if (widest > maxWidth && widest > 0f) {
+        baseSize * (maxWidth / widest)
+      } else {
+        baseSize
+      }
+    }
   }
 }

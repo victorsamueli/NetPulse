@@ -240,6 +240,11 @@ class MainActivity : ComponentActivity() {
                     tourStep = 0
                     tourActive = true
                   },
+                  onSetIndicatorMode = vm::setIndicatorMode,
+                  onSetOverlayLocked = vm::setOverlayLocked,
+                  onSetOverlayTextSize = vm::setOverlayTextSizeSp,
+                  onResetOverlayPosition = vm::resetOverlayPosition,
+                  onSetKeepAlive = vm::setKeepAliveInBackground,
                 )
               }
             }

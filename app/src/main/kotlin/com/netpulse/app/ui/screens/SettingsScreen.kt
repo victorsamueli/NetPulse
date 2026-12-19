@@ -26,10 +26,13 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
@@ -40,8 +43,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,12 +61,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.DisplayMode
+import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedSample
 import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.domain.UnitType
 import com.netpulse.app.service.SpeedIconRenderer
+import com.netpulse.app.ui.AutoStartHelper
 import com.netpulse.app.ui.PermissionHelper
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -84,6 +92,11 @@ fun SettingsScreen(
   onSetDailyCapMb: (Long) -> Unit,
   onOpenFeedback: () -> Unit = {},
   onReplayTour: () -> Unit = {},
+  onSetIndicatorMode: (IndicatorMode) -> Unit = {},
+  onSetOverlayLocked: (Boolean) -> Unit = {},
+  onSetOverlayTextSize: (Float) -> Unit = {},
+  onResetOverlayPosition: () -> Unit = {},
+  onSetKeepAlive: (Boolean) -> Unit = {},
 ) {
   val context = LocalContext.current
   val renderer = remember { SpeedIconRenderer() }
@@ -169,6 +182,54 @@ fun SettingsScreen(
         }
       }
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      Text("Indicator Mode", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IndicatorMode.entries.forEach { mode ->
+          FilterChip(selected = settings.indicatorMode == mode, onClick = { onSetIndicatorMode(mode) }, label = { Text(mode.label) })
+        }
+      }
+      if (settings.indicatorMode == IndicatorMode.FLOATING_PILL || settings.indicatorMode == IndicatorMode.BOTH) {
+        val overlayAllowed = PermissionHelper.canDrawOverlays(context)
+        if (!overlayAllowed) {
+          BadgedActionRow(
+            icon = Icons.Rounded.Layers,
+            tint = Color(0xFFF59E0B),
+            title = "Grant Overlay Permission",
+            subtitle = "Required to display the floating top-bar pill",
+            onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
+          )
+        }
+        BadgedSwitchRow(
+          icon = Icons.Rounded.Lock,
+          tint = Color(0xFF4F8CFF),
+          title = "Lock Pill Position",
+          subtitle = if (settings.overlayLocked) "Unlock to drag left/right along top bar" else "Drag the pill along the top bar anytime",
+          checked = settings.overlayLocked,
+          onCheckedChange = onSetOverlayLocked,
+        )
+        Column {
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+              "Pill Text Size: ${settings.overlayTextSizeSp.roundToInt()} sp",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onResetOverlayPosition) { Text("Reset Position") }
+          }
+          Slider(
+            value = settings.overlayTextSizeSp,
+            onValueChange = onSetOverlayTextSize,
+            valueRange = 8f..14f,
+            steps = 5,
+          )
+        }
+        Text(
+          "In Floating Pill mode, NetPulse uses a minimal collapsed background notification (required by Android) so you get no big shade card or duplicate icon.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
       BadgedSwitchRow(
         icon = Icons.Rounded.FormatBold,
         tint = Color(0xFF00C896),
@@ -226,6 +287,15 @@ fun SettingsScreen(
     // BATTERY & NOTIFICATION
     SectionLabel("BATTERY & NOTIFICATION")
     SettingsCard {
+      BadgedSwitchRow(
+        icon = Icons.Rounded.RocketLaunch,
+        tint = Color(0xFF00C896),
+        title = "Keep Alive After Closing App",
+        subtitle = "Auto-restarts monitor if swiped from Recents",
+        checked = settings.keepAliveInBackground,
+        onCheckedChange = onSetKeepAlive,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
       BadgedSwitchRow(
         icon = Icons.Rounded.PowerSettingsNew,
         tint = Color(0xFFF59E0B),
@@ -312,6 +382,19 @@ fun SettingsScreen(
         title = "Notification Settings",
         subtitle = "If hidden next to clock, enable status-bar icons / disable Hide silent notifications",
         onClick = { PermissionHelper.openAppNotificationSettings(context) },
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedActionRow(
+        icon = Icons.Rounded.RocketLaunch,
+        tint = Color(0xFF8B5CF6),
+        title = "OEM Auto-Start Settings",
+        subtitle = "Whitelist NetPulse on Xiaomi, Oppo, Realme, Vivo, OnePlus & Samsung",
+        onClick = { AutoStartHelper.openAutoStartSettings(context) },
+      )
+      Text(
+        "Tip: Android automatically hides left-side notification icons while pulling down the shade. Add the NetPulse Quick Settings tile or enable Floating Pill mode to see speed during pull-down.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
 

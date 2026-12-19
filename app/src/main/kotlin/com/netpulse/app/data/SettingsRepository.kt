@@ -5,12 +5,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.DisplayMode
+import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.domain.UnitType
@@ -43,6 +45,11 @@ class SettingsRepository(private val context: Context) {
     val MLAB_CONSENT = booleanPreferencesKey("mlab_consent_accepted")
     val BILLING_CYCLE_DAY = intPreferencesKey("billing_cycle_day")
     val GUIDED_TOUR_COMPLETED = booleanPreferencesKey("guided_tour_completed")
+    val INDICATOR_MODE = stringPreferencesKey("indicator_mode")
+    val OVERLAY_LOCKED = booleanPreferencesKey("overlay_locked")
+    val OVERLAY_TEXT_SIZE_SP = floatPreferencesKey("overlay_text_size_sp")
+    val OVERLAY_OFFSET_X = intPreferencesKey("overlay_offset_x")
+    val KEEP_ALIVE_BG = booleanPreferencesKey("keep_alive_in_background")
   }
 
   val settings: Flow<AppSettings> = context.netPulseDataStore.data
@@ -71,6 +78,11 @@ class SettingsRepository(private val context: Context) {
         mlabConsentAccepted = prefs[Keys.MLAB_CONSENT] ?: false,
         billingCycleDay = (prefs[Keys.BILLING_CYCLE_DAY] ?: 1).coerceIn(1, 28),
         guidedTourCompleted = prefs[Keys.GUIDED_TOUR_COMPLETED] ?: false,
+        indicatorMode = IndicatorMode.fromStored(prefs[Keys.INDICATOR_MODE]),
+        overlayLocked = prefs[Keys.OVERLAY_LOCKED] ?: false,
+        overlayTextSizeSp = (prefs[Keys.OVERLAY_TEXT_SIZE_SP] ?: 10f).coerceIn(8f, 14f),
+        overlayOffsetX = prefs[Keys.OVERLAY_OFFSET_X] ?: 0,
+        keepAliveInBackground = prefs[Keys.KEEP_ALIVE_BG] ?: true,
       )
     }
 
@@ -148,6 +160,26 @@ class SettingsRepository(private val context: Context) {
 
   suspend fun setGuidedTourCompleted(completed: Boolean) = context.netPulseDataStore.edit {
     it[Keys.GUIDED_TOUR_COMPLETED] = completed
+  }
+
+  suspend fun setIndicatorMode(mode: IndicatorMode) = context.netPulseDataStore.edit {
+    it[Keys.INDICATOR_MODE] = mode.name
+  }
+
+  suspend fun setOverlayLocked(locked: Boolean) = context.netPulseDataStore.edit {
+    it[Keys.OVERLAY_LOCKED] = locked
+  }
+
+  suspend fun setOverlayTextSizeSp(sizeSp: Float) = context.netPulseDataStore.edit {
+    it[Keys.OVERLAY_TEXT_SIZE_SP] = sizeSp.coerceIn(8f, 14f)
+  }
+
+  suspend fun setOverlayOffsetX(offsetX: Int) = context.netPulseDataStore.edit {
+    it[Keys.OVERLAY_OFFSET_X] = offsetX
+  }
+
+  suspend fun setKeepAliveInBackground(enabled: Boolean) = context.netPulseDataStore.edit {
+    it[Keys.KEEP_ALIVE_BG] = enabled
   }
 
   private inline fun <reified T : Enum<T>> enumOrDefault(raw: String?, default: T): T =

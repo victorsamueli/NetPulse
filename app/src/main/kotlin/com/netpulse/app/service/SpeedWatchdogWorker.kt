@@ -10,7 +10,7 @@ import com.netpulse.app.NetPulseApp
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
-/** Low-frequency WorkManager watchdog to recover the monitor service if killed by OEM power managers. */
+/** WorkManager watchdog to recover the monitor service if stopped by aggressive OEM power managers. */
 class SpeedWatchdogWorker(
   appContext: Context,
   params: WorkerParameters,
@@ -18,9 +18,11 @@ class SpeedWatchdogWorker(
 
   override suspend fun doWork(): Result {
     val app = applicationContext as? NetPulseApp ?: return Result.success()
-    val enabled = app.container.settingsRepository.settings.first().monitoringEnabled
+    val settings = app.container.settingsRepository.settings.first()
     val running = app.container.stateHolder.state.value.isRunning
-    if (enabled && !running && NotificationFactory.hasNotificationPermission(applicationContext)) {
+    if (settings.monitoringEnabled && settings.keepAliveInBackground && !running &&
+      NotificationFactory.hasNotificationPermission(applicationContext)
+    ) {
       runCatching { app.container.serviceController.start() }
     }
     return Result.success()
@@ -29,11 +31,15 @@ class SpeedWatchdogWorker(
   companion object {
     private const val WORK_NAME = "netpulse_service_watchdog"
 
-    fun scheduleIfEnabled(context: Context) {
-      val request = PeriodicWorkRequestBuilder<SpeedWatchdogWorker>(6, TimeUnit.HOURS).build()
+    fun scheduleIfEnabled(context: Context, aggressive: Boolean = true) {
+      val intervalMinutes = if (aggressive) 15L else 360L
+      val request = PeriodicWorkRequestBuilder<SpeedWatchdogWorker>(
+        intervalMinutes,
+        TimeUnit.MINUTES,
+      ).build()
       WorkManager.getInstance(context).enqueueUniquePeriodicWork(
         WORK_NAME,
-        ExistingPeriodicWorkPolicy.KEEP,
+        ExistingPeriodicWorkPolicy.UPDATE,
         request,
       )
     }
