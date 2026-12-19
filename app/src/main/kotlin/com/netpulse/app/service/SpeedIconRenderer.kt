@@ -12,14 +12,17 @@ import com.netpulse.app.domain.SpeedFormatter
 import com.netpulse.app.domain.SpeedSample
 
 /**
- * Renders live throughput directly into a single reused 96×96 ALPHA_8 bitmap (zero allocations per tick).
- * Sized at 96×96 so high-density devices (Pixel xxxhdpi) never drop the status-bar small icon.
+ * Renders crisp white throughput glyphs into a 96×96 ARGB_8888 status-bar bitmap.
+ * Using double-buffered / fresh ARGB_8888 avoids OEM ALPHA_8 drops (Samsung, MIUI/HyperOS, ColorOS)
+ * and prevents Binder IPC from reading a canvas while the next tick clears it.
  */
 class SpeedIconRenderer {
-  private val bitmap: Bitmap by lazy(LazyThreadSafetyMode.NONE) {
-    Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ALPHA_8)
-  }
-  private val canvas: Canvas by lazy(LazyThreadSafetyMode.NONE) { Canvas(bitmap) }
+  private val buffers = arrayOf(
+    Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888),
+    Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888),
+  )
+  private val canvases = arrayOf(Canvas(buffers[0]), Canvas(buffers[1]))
+  private var bufferIdx = 0
 
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     color = Color.WHITE
@@ -27,10 +30,11 @@ class SpeedIconRenderer {
     fontFeatureSettings = "tnum"
   }
 
-  /** Redraws the reused bitmap for the notification small icon and returns it. */
+  /** Renders into the inactive ARGB_8888 buffer so Binder always sees a complete frame. */
   fun render(sample: SpeedSample, settings: AppSettings): Bitmap {
-    drawInto(canvas, sample, settings, Color.WHITE)
-    return bitmap
+    bufferIdx = (bufferIdx + 1) and 1
+    drawInto(canvases[bufferIdx], sample, settings, Color.WHITE)
+    return buffers[bufferIdx]
   }
 
   /** Draws a fresh ARGB_8888 bitmap for the in-app Settings live icon preview. */

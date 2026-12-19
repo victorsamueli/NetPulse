@@ -2,6 +2,7 @@ package com.netpulse.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -52,9 +53,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.netpulse.app.R
 import com.netpulse.app.data.LiveMonitorState
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.SpeedFormatter
@@ -112,23 +115,47 @@ fun DashboardScreen(
       .padding(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    // Top Header — clean title + subtitle + power button (keeps tour anchor)
+    // Top Header — NetPulse app logo + name at top-left, power button at top-right (keeps tour anchor)
     Row(
       modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      Column {
-        Text(
-          text = "Dashboard",
-          style = MaterialTheme.typography.headlineLarge,
-          fontWeight = FontWeight.Bold,
-        )
-        Text(
-          text = "Real-time Monitor",
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = Color(0xFF0B1320),
+          shadowElevation = 2.dp,
+          modifier = Modifier.size(44.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Image(
+              painter = painterResource(id = R.drawable.ic_launcher_background),
+              contentDescription = null,
+              modifier = Modifier.fillMaxSize(),
+            )
+            Image(
+              painter = painterResource(id = R.drawable.ic_launcher_foreground),
+              contentDescription = "NetPulse logo",
+              modifier = Modifier.size(42.dp),
+            )
+          }
+        }
+        Column {
+          Text(
+            text = "NetPulse",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(
+            text = "Real-time Monitor",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
       Surface(
         shape = CircleShape,

@@ -310,7 +310,7 @@ fun SettingsScreen(
         icon = Icons.Rounded.Notifications,
         tint = Color(0xFFEC4899),
         title = "Notification Settings",
-        subtitle = "Adjust channel importance or quietness",
+        subtitle = "If hidden next to clock, enable status-bar icons / disable Hide silent notifications",
         onClick = { PermissionHelper.openAppNotificationSettings(context) },
       )
     }

@@ -20,24 +20,31 @@ import com.netpulse.app.domain.SpeedFormatter
 import com.netpulse.app.domain.SpeedSample
 
 object NotificationFactory {
-  const val SPEED_CHANNEL_ID = "netpulse_live_speed"
+  // v2 channel ID ensures upgrading installs get IMPORTANCE_DEFAULT instead of cached IMPORTANCE_LOW.
+  // Sound, vibration, lights, and badge stay disabled so updates are quiet yet ALWAYS shown next to the clock.
+  private const val LEGACY_SPEED_CHANNEL_ID = "netpulse_live_speed"
+  const val SPEED_CHANNEL_ID = "netpulse_live_speed_v2"
   const val ALERT_CHANNEL_ID = "netpulse_data_alerts"
   const val SPEED_NOTIFICATION_ID = 1001
   const val CAP_ALERT_NOTIFICATION_ID = 1002
 
   fun ensureChannels(context: Context) {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (nm.getNotificationChannel(LEGACY_SPEED_CHANNEL_ID) != null) {
+      nm.deleteNotificationChannel(LEGACY_SPEED_CHANNEL_ID)
+    }
     if (nm.getNotificationChannel(SPEED_CHANNEL_ID) == null) {
       val speedChannel = NotificationChannel(
         SPEED_CHANNEL_ID,
         context.getString(R.string.notification_channel_name),
-        NotificationManager.IMPORTANCE_LOW,
+        NotificationManager.IMPORTANCE_DEFAULT,
       ).apply {
         description = context.getString(R.string.notification_channel_desc)
         setShowBadge(false)
         enableLights(false)
         enableVibration(false)
         setSound(null, null)
+        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
       }
       nm.createNotificationChannel(speedChannel)
     }
@@ -101,10 +108,10 @@ object NotificationFactory {
       .setContentIntent(launchIntent)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setSilent(true)
       .setShowWhen(false)
-      .setPriority(NotificationCompat.PRIORITY_LOW)
+      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
+      .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
       .setVisibility(
         if (settings.showOnLockScreen) NotificationCompat.VISIBILITY_PUBLIC
         else NotificationCompat.VISIBILITY_SECRET,
