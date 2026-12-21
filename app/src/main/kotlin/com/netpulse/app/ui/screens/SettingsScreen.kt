@@ -25,8 +25,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.FormatBold
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
@@ -34,6 +32,7 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Card
@@ -45,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,7 +60,6 @@ import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.IconFontWeight
-import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedSample
 import com.netpulse.app.domain.ThemeMode
@@ -87,6 +84,7 @@ fun SettingsScreen(
   onSetIdleHideBps: (Long) -> Unit,
   onSetLockScreen: (Boolean) -> Unit,
   onSetDailySummary: (Boolean) -> Unit,
+  onSetShowStopAction: (Boolean) -> Unit,
   onSetArrowStyle: (ArrowStyle) -> Unit,
   onSetIconFontWeight: (IconFontWeight) -> Unit,
   onSetIconTextScale: (Float) -> Unit,
@@ -94,13 +92,6 @@ fun SettingsScreen(
   onSetDailyCapMb: (Long) -> Unit,
   onOpenFeedback: () -> Unit = {},
   onReplayTour: () -> Unit = {},
-  onSetIndicatorMode: (IndicatorMode) -> Unit = {},
-  onSetOverlayLocked: (Boolean) -> Unit = {},
-  onSetOverlayTextSize: (Float) -> Unit = {},
-  onSetOverlayOffsetX: (Int) -> Unit = {},
-  onSetOverlayOffsetY: (Int) -> Unit = {},
-  onSetOverlayShowBackground: (Boolean) -> Unit = {},
-  onResetOverlayPosition: () -> Unit = {},
   onSetKeepAlive: (Boolean) -> Unit = {},
 ) {
   val context = LocalContext.current
@@ -178,85 +169,6 @@ fun SettingsScreen(
         DisplayMode.entries.forEach { mode ->
           FilterChip(selected = settings.displayMode == mode, onClick = { onSetDisplayMode(mode) }, label = { Text(mode.label) })
         }
-      }
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-      Text("Indicator Mode", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IndicatorMode.entries.forEach { mode ->
-          FilterChip(selected = settings.indicatorMode == mode, onClick = { onSetIndicatorMode(mode) }, label = { Text(mode.label) })
-        }
-      }
-      val isOverlayMode = settings.indicatorMode == IndicatorMode.FLOATING_PILL ||
-        settings.indicatorMode == IndicatorMode.BOTH
-      if (isOverlayMode) {
-        val overlayAllowed = PermissionHelper.canDrawOverlays(context)
-        if (!overlayAllowed) {
-          BadgedActionRow(
-            icon = Icons.Rounded.Layers,
-            tint = Color(0xFFF59E0B),
-            title = "Grant Overlay Permission",
-            subtitle = "Required to display the floating top-bar pill",
-            onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
-          )
-        }
-        BadgedSwitchRow(
-          icon = Icons.Rounded.Layers,
-          tint = Color(0xFF8B5CF6),
-          title = "Show Pill Background",
-          subtitle = "Off = plain text · On = rounded dark pill",
-          checked = settings.overlayShowBackground,
-          onCheckedChange = onSetOverlayShowBackground,
-        )
-        BadgedSwitchRow(
-          icon = Icons.Rounded.Lock,
-          tint = Color(0xFF4F8CFF),
-          title = "Lock Pill Position",
-          subtitle = if (settings.overlayLocked) "Unlock to drag along top bar" else "Drag directly on the status bar or use sliders below",
-          checked = settings.overlayLocked,
-          onCheckedChange = onSetOverlayLocked,
-        )
-        Column {
-          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-              "Text Size: ${settings.overlayTextSizeSp.roundToInt()} sp",
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(onClick = onResetOverlayPosition) { Text("Reset Position") }
-          }
-          Slider(
-            value = settings.overlayTextSizeSp,
-            onValueChange = onSetOverlayTextSize,
-            valueRange = 8f..14f,
-            steps = 5,
-          )
-          Text(
-            "Horizontal Position (X): ${settings.overlayOffsetX} px",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Slider(
-            value = settings.overlayOffsetX.toFloat().coerceIn(-420f, 420f),
-            onValueChange = { onSetOverlayOffsetX(it.roundToInt()) },
-            valueRange = -420f..420f,
-          )
-          Text(
-            "Vertical Position (Y): ${settings.overlayOffsetY} px",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Slider(
-            value = settings.overlayOffsetY.toFloat().coerceIn(0f, 96f),
-            onValueChange = { onSetOverlayOffsetY(it.roundToInt()) },
-            valueRange = 0f..96f,
-          )
-        }
-        Text(
-          "In Floating Pill mode, NetPulse uses a minimal collapsed background notification (required by Android). " +
-            "To hide Android's 'displaying over other apps' notice, switch to Status Bar mode or silence that system notice in App Info.",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
       }
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
       Text("Arrow Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -392,6 +304,15 @@ fun SettingsScreen(
         onCheckedChange = onSetDailySummary,
       )
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+      BadgedSwitchRow(
+        icon = Icons.Rounded.StopCircle,
+        tint = Color(0xFFEF4444),
+        title = "Show Stop Button",
+        subtitle = "Off = slimmer notification row in shade",
+        checked = settings.showStopActionInNotification,
+        onCheckedChange = onSetShowStopAction,
+      )
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
       Text("Idle Hide Threshold", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0L to "Off", 1024L to "1 KB/s", 10240L to "10 KB/s").forEach { (bps, label) ->
@@ -452,7 +373,7 @@ fun SettingsScreen(
         onClick = { AutoStartHelper.openAutoStartSettings(context) },
       )
       Text(
-        "Tip: Android automatically hides left-side notification icons while pulling down the shade. Add the NetPulse Quick Settings tile or enable Floating Pill mode to see speed during pull-down.",
+        "Tip: Stock Android requires one notification row to keep the status-bar icon next to the clock. Turn off Daily Usage Summary & Show Stop Button for the slimmest row, and add the NetPulse Quick Settings tile to see live speed when pulling down the shade.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

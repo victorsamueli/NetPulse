@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
                   onSetIdleHideBps = vm::setIdleHideBps,
                   onSetLockScreen = vm::setShowOnLockScreen,
                   onSetDailySummary = vm::setShowDailySummary,
+                  onSetShowStopAction = vm::setShowStopAction,
                   onSetArrowStyle = vm::setArrowStyle,
                   onSetIconFontWeight = vm::setIconFontWeight,
                   onSetIconTextScale = vm::setIconTextScale,
@@ -241,13 +242,6 @@ class MainActivity : ComponentActivity() {
                     tourStep = 0
                     tourActive = true
                   },
-                  onSetIndicatorMode = vm::setIndicatorMode,
-                  onSetOverlayLocked = vm::setOverlayLocked,
-                  onSetOverlayTextSize = vm::setOverlayTextSizeSp,
-                  onSetOverlayOffsetX = vm::setOverlayOffsetX,
-                  onSetOverlayOffsetY = vm::setOverlayOffsetY,
-                  onSetOverlayShowBackground = vm::setOverlayShowBackground,
-                  onResetOverlayPosition = vm::resetOverlayPosition,
                   onSetKeepAlive = vm::setKeepAliveInBackground,
                 )
               }

@@ -12,18 +12,6 @@ object PermissionHelper {
     return pm.isIgnoringBatteryOptimizations(context.packageName)
   }
 
-  fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
-
-  fun openOverlayPermissionSettings(context: Context) {
-    val intent = Intent(
-      Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-      Uri.parse("package:${context.packageName}"),
-    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }.onFailure {
-      openAppDetailsSettings(context)
-    }
-  }
-
   fun openUsageAccessSettings(context: Context) {
     runCatching {
       context.startActivity(

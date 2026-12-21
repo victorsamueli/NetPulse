@@ -14,7 +14,6 @@ import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.IconFontWeight
-import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.domain.UnitType
@@ -40,6 +39,7 @@ class SettingsRepository(private val context: Context) {
     val IDLE_HIDE_DELAY_SEC = intPreferencesKey("idle_hide_delay_sec")
     val SHOW_ON_LOCK_SCREEN = booleanPreferencesKey("show_on_lock_screen")
     val SHOW_DAILY_SUMMARY = booleanPreferencesKey("show_daily_summary")
+    val SHOW_STOP_ACTION = booleanPreferencesKey("show_stop_action")
     val BOLD_STATUS_ICON = booleanPreferencesKey("bold_status_icon")
     val ARROW_STYLE = stringPreferencesKey("arrow_style")
     val ICON_FONT_WEIGHT = stringPreferencesKey("icon_font_weight")
@@ -49,12 +49,6 @@ class SettingsRepository(private val context: Context) {
     val MLAB_CONSENT = booleanPreferencesKey("mlab_consent_accepted")
     val BILLING_CYCLE_DAY = intPreferencesKey("billing_cycle_day")
     val GUIDED_TOUR_COMPLETED = booleanPreferencesKey("guided_tour_completed")
-    val INDICATOR_MODE = stringPreferencesKey("indicator_mode")
-    val OVERLAY_LOCKED = booleanPreferencesKey("overlay_locked")
-    val OVERLAY_TEXT_SIZE_SP = floatPreferencesKey("overlay_text_size_sp")
-    val OVERLAY_OFFSET_X = intPreferencesKey("overlay_offset_x")
-    val OVERLAY_OFFSET_Y = intPreferencesKey("overlay_offset_y")
-    val OVERLAY_SHOW_BG = booleanPreferencesKey("overlay_show_background")
     val KEEP_ALIVE_BG = booleanPreferencesKey("keep_alive_in_background")
   }
 
@@ -77,6 +71,7 @@ class SettingsRepository(private val context: Context) {
         idleHideDelaySec = (prefs[Keys.IDLE_HIDE_DELAY_SEC] ?: 5).coerceIn(1, 30),
         showOnLockScreen = prefs[Keys.SHOW_ON_LOCK_SCREEN] ?: true,
         showDailySummaryInNotification = prefs[Keys.SHOW_DAILY_SUMMARY] ?: true,
+        showStopActionInNotification = prefs[Keys.SHOW_STOP_ACTION] ?: false,
         arrowStyle = ArrowStyle.fromStored(prefs[Keys.ARROW_STYLE]),
         iconFontWeight = IconFontWeight.fromStored(prefs[Keys.ICON_FONT_WEIGHT], prefs[Keys.BOLD_STATUS_ICON]),
         iconTextScale = (prefs[Keys.ICON_TEXT_SCALE] ?: 1.0f).coerceIn(0.75f, 1.15f),
@@ -85,12 +80,6 @@ class SettingsRepository(private val context: Context) {
         mlabConsentAccepted = prefs[Keys.MLAB_CONSENT] ?: false,
         billingCycleDay = (prefs[Keys.BILLING_CYCLE_DAY] ?: 1).coerceIn(1, 28),
         guidedTourCompleted = prefs[Keys.GUIDED_TOUR_COMPLETED] ?: false,
-        indicatorMode = IndicatorMode.fromStored(prefs[Keys.INDICATOR_MODE]),
-        overlayLocked = prefs[Keys.OVERLAY_LOCKED] ?: false,
-        overlayTextSizeSp = (prefs[Keys.OVERLAY_TEXT_SIZE_SP] ?: 10f).coerceIn(8f, 14f),
-        overlayOffsetX = prefs[Keys.OVERLAY_OFFSET_X] ?: 0,
-        overlayOffsetY = prefs[Keys.OVERLAY_OFFSET_Y] ?: 6,
-        overlayShowBackground = prefs[Keys.OVERLAY_SHOW_BG] ?: false,
         keepAliveInBackground = prefs[Keys.KEEP_ALIVE_BG] ?: true,
       )
     }
@@ -143,6 +132,10 @@ class SettingsRepository(private val context: Context) {
     it[Keys.SHOW_DAILY_SUMMARY] = show
   }
 
+  suspend fun setShowStopAction(show: Boolean) = context.netPulseDataStore.edit {
+    it[Keys.SHOW_STOP_ACTION] = show
+  }
+
   suspend fun setArrowStyle(style: ArrowStyle) = context.netPulseDataStore.edit {
     it[Keys.ARROW_STYLE] = style.name
   }
@@ -174,30 +167,6 @@ class SettingsRepository(private val context: Context) {
 
   suspend fun setGuidedTourCompleted(completed: Boolean) = context.netPulseDataStore.edit {
     it[Keys.GUIDED_TOUR_COMPLETED] = completed
-  }
-
-  suspend fun setIndicatorMode(mode: IndicatorMode) = context.netPulseDataStore.edit {
-    it[Keys.INDICATOR_MODE] = mode.name
-  }
-
-  suspend fun setOverlayLocked(locked: Boolean) = context.netPulseDataStore.edit {
-    it[Keys.OVERLAY_LOCKED] = locked
-  }
-
-  suspend fun setOverlayTextSizeSp(sizeSp: Float) = context.netPulseDataStore.edit {
-    it[Keys.OVERLAY_TEXT_SIZE_SP] = sizeSp.coerceIn(8f, 14f)
-  }
-
-  suspend fun setOverlayOffsetX(offsetX: Int) = context.netPulseDataStore.edit {
-    it[Keys.OVERLAY_OFFSET_X] = offsetX
-  }
-
-  suspend fun setOverlayOffsetY(offsetY: Int) = context.netPulseDataStore.edit {
-    it[Keys.OVERLAY_OFFSET_Y] = offsetY.coerceIn(0, 120)
-  }
-
-  suspend fun setOverlayShowBackground(show: Boolean) = context.netPulseDataStore.edit {
-    it[Keys.OVERLAY_SHOW_BG] = show
   }
 
   suspend fun setKeepAliveInBackground(enabled: Boolean) = context.netPulseDataStore.edit {

@@ -2,7 +2,6 @@ package com.netpulse.app.service
 
 import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.IconFontWeight
-import com.netpulse.app.domain.IndicatorMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -28,15 +27,6 @@ class SpeedIconSizingTest {
       baseSize = 40f,
     )
     assertEquals(20f, size, 0.001f)
-  }
-
-  @Test
-  fun indicatorModeFallbackDefaultsAndMigratesSafely() {
-    assertEquals(IndicatorMode.STATUS_BAR, IndicatorMode.fromStored(null))
-    assertEquals(IndicatorMode.STATUS_BAR, IndicatorMode.fromStored("UNKNOWN"))
-    assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("FLOATING_PILL"))
-    assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("ZERO_NOTIFICATION"))
-    assertEquals(IndicatorMode.BOTH, IndicatorMode.fromStored("BOTH"))
   }
 
   @Test

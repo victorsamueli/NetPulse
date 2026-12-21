@@ -9,20 +9,6 @@ enum class DisplayMode(val label: String) {
   TOTAL("Total"),
 }
 
-enum class IndicatorMode(val label: String) {
-  STATUS_BAR("Status Bar"),
-  FLOATING_PILL("Floating Pill"),
-  BOTH("Both");
-
-  companion object {
-    /** Safely migrates legacy stored values (e.g. removed ZERO_NOTIFICATION -> FLOATING_PILL). */
-    fun fromStored(raw: String?): IndicatorMode = when (raw) {
-      "ZERO_NOTIFICATION" -> FLOATING_PILL
-      else -> entries.firstOrNull { it.name == raw } ?: STATUS_BAR
-    }
-  }
-}
-
 enum class ArrowStyle(val label: String, val upGlyph: String, val downGlyph: String) {
   ARROWS("Arrows (↑ ↓)", "↑", "↓"),
   TRIANGLES("Triangles (▲ ▼)", "▲", "▼"),
@@ -100,6 +86,7 @@ data class AppSettings(
   val idleHideDelaySec: Int = 5,
   val showOnLockScreen: Boolean = true,
   val showDailySummaryInNotification: Boolean = true,
+  val showStopActionInNotification: Boolean = false,
   val arrowStyle: ArrowStyle = ArrowStyle.ARROWS,
   val iconFontWeight: IconFontWeight = IconFontWeight.BOLD,
   val iconTextScale: Float = 1.0f,
@@ -108,12 +95,6 @@ data class AppSettings(
   val mlabConsentAccepted: Boolean = false,
   val billingCycleDay: Int = 1,
   val guidedTourCompleted: Boolean = false,
-  val indicatorMode: IndicatorMode = IndicatorMode.STATUS_BAR,
-  val overlayLocked: Boolean = false,
-  val overlayTextSizeSp: Float = 10f,
-  val overlayOffsetX: Int = 0,
-  val overlayOffsetY: Int = 6,
-  val overlayShowBackground: Boolean = false,
   val keepAliveInBackground: Boolean = true,
 )
 

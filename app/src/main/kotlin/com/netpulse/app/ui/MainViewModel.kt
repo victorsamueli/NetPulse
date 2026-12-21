@@ -13,7 +13,6 @@ import com.netpulse.app.domain.DailyUsage
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.HistoryRange
 import com.netpulse.app.domain.IconFontWeight
-import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedTestPhase
 import com.netpulse.app.domain.SpeedTestResult
@@ -200,6 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setIdleHideBps(bps: Long) = viewModelScope.launch { container.settingsRepository.setIdleHideBytesPerSec(bps) }
   fun setShowOnLockScreen(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowOnLockScreen(show) }
   fun setShowDailySummary(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowDailySummary(show) }
+  fun setShowStopAction(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowStopAction(show) }
   fun setArrowStyle(style: ArrowStyle) = viewModelScope.launch { container.settingsRepository.setArrowStyle(style) }
   fun setIconFontWeight(weight: IconFontWeight) = viewModelScope.launch { container.settingsRepository.setIconFontWeight(weight) }
   fun setIconTextScale(scale: Float) = viewModelScope.launch { container.settingsRepository.setIconTextScale(scale) }
@@ -208,28 +208,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setBillingCycleDay(day: Int) = viewModelScope.launch { container.settingsRepository.setBillingCycleDay(day) }
   fun setGuidedTourCompleted(completed: Boolean) = viewModelScope.launch {
     container.settingsRepository.setGuidedTourCompleted(completed)
-  }
-  fun setIndicatorMode(mode: IndicatorMode) = viewModelScope.launch {
-    container.settingsRepository.setIndicatorMode(mode)
-  }
-  fun setOverlayLocked(locked: Boolean) = viewModelScope.launch {
-    container.settingsRepository.setOverlayLocked(locked)
-  }
-  fun setOverlayTextSizeSp(sizeSp: Float) = viewModelScope.launch {
-    container.settingsRepository.setOverlayTextSizeSp(sizeSp)
-  }
-  fun setOverlayOffsetX(offsetX: Int) = viewModelScope.launch {
-    container.settingsRepository.setOverlayOffsetX(offsetX)
-  }
-  fun setOverlayOffsetY(offsetY: Int) = viewModelScope.launch {
-    container.settingsRepository.setOverlayOffsetY(offsetY)
-  }
-  fun setOverlayShowBackground(show: Boolean) = viewModelScope.launch {
-    container.settingsRepository.setOverlayShowBackground(show)
-  }
-  fun resetOverlayPosition() = viewModelScope.launch {
-    container.settingsRepository.setOverlayOffsetX(0)
-    container.settingsRepository.setOverlayOffsetY(6)
   }
   fun setKeepAliveInBackground(enabled: Boolean) = viewModelScope.launch {
     container.settingsRepository.setKeepAliveInBackground(enabled)
