@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.os.Build
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.netpulse.app.domain.LinkInfo
 
@@ -55,7 +56,12 @@ class LinkInfoProvider(private val context: Context) {
         )
       }
       caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
-        val carrier = tm?.networkOperatorName.orEmpty()
+        val dataSubId = SubscriptionManager.getDefaultDataSubscriptionId()
+        val activeTm = if (dataSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && tm != null) {
+          tm.createForSubscriptionId(dataSubId)
+        } else tm
+        val carrier = activeTm?.networkOperatorName?.takeIf { it.isNotBlank() }
+          ?: activeTm?.simOperatorName.orEmpty()
         LinkInfo(
           isConnected = hasInternet,
           transport = "Mobile",

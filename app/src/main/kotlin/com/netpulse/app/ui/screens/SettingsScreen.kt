@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Feedback
-import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
@@ -41,7 +41,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,15 +58,13 @@ import androidx.compose.ui.unit.sp
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
-import com.netpulse.app.domain.IconFontWeight
+import com.netpulse.app.domain.IconSize
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedSample
 import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.domain.UnitType
 import com.netpulse.app.service.SpeedIconRenderer
-import com.netpulse.app.ui.AutoStartHelper
 import com.netpulse.app.ui.PermissionHelper
-import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -86,8 +83,7 @@ fun SettingsScreen(
   onSetDailySummary: (Boolean) -> Unit,
   onSetShowStopAction: (Boolean) -> Unit,
   onSetArrowStyle: (ArrowStyle) -> Unit,
-  onSetIconFontWeight: (IconFontWeight) -> Unit,
-  onSetIconTextScale: (Float) -> Unit,
+  onSetIconSize: (IconSize) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
   onSetDailyCapMb: (Long) -> Unit,
   onOpenFeedback: () -> Unit = {},
@@ -103,8 +99,7 @@ fun SettingsScreen(
     settings.unitType,
     settings.numberBase,
     settings.arrowStyle,
-    settings.iconFontWeight,
-    settings.iconTextScale,
+    settings.iconSize,
   ) {
     renderer.renderPreview(sample, settings, previewColor).asImageBitmap()
   }
@@ -182,33 +177,20 @@ fun SettingsScreen(
         }
       }
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PastelIconBadge(Icons.Rounded.FormatBold, Color(0xFF00C896))
+        PastelIconBadge(Icons.Rounded.FormatSize, Color(0xFF00C896))
         Column {
-          Text("Icon Font Weight", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-          Text("Regular, Medium, or Bold stroke thickness", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text("Icon Size", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Text("Auto-adjusts stroke weight for clear status-bar reading", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
       }
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconFontWeight.entries.forEach { weight ->
+        IconSize.entries.forEach { size ->
           FilterChip(
-            selected = settings.iconFontWeight == weight,
-            onClick = { onSetIconFontWeight(weight) },
-            label = { Text(weight.label) },
+            selected = settings.iconSize == size,
+            onClick = { onSetIconSize(size) },
+            label = { Text(size.label) },
           )
         }
-      }
-      Column {
-        Text(
-          "Icon Text Size: ${(settings.iconTextScale * 100f).roundToInt()}%",
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Slider(
-          value = settings.iconTextScale,
-          onValueChange = onSetIconTextScale,
-          valueRange = 0.75f..1.15f,
-          steps = 7,
-        )
       }
     }
 
@@ -363,14 +345,6 @@ fun SettingsScreen(
         title = "Notification Settings",
         subtitle = "If hidden next to clock, enable status-bar icons / disable Hide silent notifications",
         onClick = { PermissionHelper.openAppNotificationSettings(context) },
-      )
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-      BadgedActionRow(
-        icon = Icons.Rounded.RocketLaunch,
-        tint = Color(0xFF8B5CF6),
-        title = "OEM Auto-Start Settings",
-        subtitle = "Whitelist NetPulse on Xiaomi, Oppo, Realme, Vivo, OnePlus & Samsung",
-        onClick = { AutoStartHelper.openAutoStartSettings(context) },
       )
       Text(
         "Tip: Stock Android requires one notification row to keep the status-bar icon next to the clock. Turn off Daily Usage Summary & Show Stop Button for the slimmest row, and add the NetPulse Quick Settings tile to see live speed when pulling down the shade.",

@@ -21,15 +21,20 @@ enum class ArrowStyle(val label: String, val upGlyph: String, val downGlyph: Str
   }
 }
 
-enum class IconFontWeight(val label: String) {
-  REGULAR("Regular"),
+enum class IconSize(val label: String) {
+  SMALL("Small"),
   MEDIUM("Medium"),
-  BOLD("Bold");
+  LARGE("Large");
 
   companion object {
-    fun fromStored(raw: String?, legacyBold: Boolean?): IconFontWeight =
+    fun fromStored(raw: String?, legacyScale: Float?): IconSize =
       entries.firstOrNull { it.name == raw }
-        ?: if (legacyBold == false) REGULAR else BOLD
+        ?: when {
+          legacyScale == null -> MEDIUM
+          legacyScale < 0.90f -> SMALL
+          legacyScale > 1.07f -> LARGE
+          else -> MEDIUM
+        }
   }
 }
 
@@ -85,11 +90,10 @@ data class AppSettings(
   val idleHideBytesPerSec: Long = 0L,
   val idleHideDelaySec: Int = 5,
   val showOnLockScreen: Boolean = true,
-  val showDailySummaryInNotification: Boolean = true,
+  val showDailySummaryInNotification: Boolean = false,
   val showStopActionInNotification: Boolean = false,
   val arrowStyle: ArrowStyle = ArrowStyle.ARROWS,
-  val iconFontWeight: IconFontWeight = IconFontWeight.BOLD,
-  val iconTextScale: Float = 1.0f,
+  val iconSize: IconSize = IconSize.MEDIUM,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
   val dailyMobileCapMb: Long = 0L,
   val mlabConsentAccepted: Boolean = false,

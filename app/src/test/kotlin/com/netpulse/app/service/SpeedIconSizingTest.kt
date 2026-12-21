@@ -1,42 +1,60 @@
 package com.netpulse.app.service
 
 import com.netpulse.app.domain.ArrowStyle
-import com.netpulse.app.domain.IconFontWeight
+import com.netpulse.app.domain.IconSize
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SpeedIconSizingTest {
   @Test
-  fun sharedTextSizeUsesBaseWhenBothLinesFit() {
-    val size = SpeedIconRenderer.computeSharedTextSize(
+  fun fittedTypographyUsesBaseSizeWhenBothLinesFit() {
+    val fitted = SpeedIconRenderer.computeFittedTypography(
       measuredFirst = 60f,
       measuredSecond = 82f,
       maxWidth = 94f,
-      baseSize = 40f,
+      baseSize = 38f,
     )
-    assertEquals(40f, size, 0.001f)
+    assertEquals(38f, fitted.textSize, 0.001f)
+    assertEquals(1f, fitted.scaleX, 0.001f)
   }
 
   @Test
-  fun sharedTextSizeShrinksEquallyBasedOnWidestLine() {
-    // Line 1 is narrow ("↑0B"), Line 2 is wide ("↓12.4M" = 188px vs 94px max) -> BOTH get 20f
-    val size = SpeedIconRenderer.computeSharedTextSize(
+  fun fittedTypographyCompressesHorizontallyBeforeShrinkingHeight() {
+    // Widest is 105px vs 94px max -> fits with scaleX = 94/105 (~0.895) at FULL 38f height
+    val fitted = SpeedIconRenderer.computeFittedTypography(
+      measuredFirst = 50f,
+      measuredSecond = 105f,
+      maxWidth = 94f,
+      baseSize = 38f,
+    )
+    assertEquals(38f, fitted.textSize, 0.001f)
+    assertEquals(94f / 105f, fitted.scaleX, 0.001f)
+  }
+
+  @Test
+  fun fittedTypographyShrinksEquallyBeyondMinScaleX() {
+    // Widest is 188px; at minScaleX=0.85 -> 159.8px > 94px -> BOTH lines shrink evenly
+    val fitted = SpeedIconRenderer.computeFittedTypography(
       measuredFirst = 50f,
       measuredSecond = 188f,
       maxWidth = 94f,
-      baseSize = 40f,
+      baseSize = 38f,
     )
-    assertEquals(20f, size, 0.001f)
+    val expectedSize = 38f * (94f / (188f * SpeedIconRenderer.MIN_TEXT_SCALE_X))
+    assertEquals(expectedSize, fitted.textSize, 0.001f)
+    assertEquals(SpeedIconRenderer.MIN_TEXT_SCALE_X, fitted.scaleX, 0.001f)
   }
 
   @Test
-  fun arrowStyleAndFontWeightFallbacksAndMigration() {
+  fun arrowStyleAndIconSizeFallbacksAndMigration() {
     assertEquals(ArrowStyle.ARROWS, ArrowStyle.fromStored(null))
     assertEquals(ArrowStyle.TRIANGLES, ArrowStyle.fromStored("TRIANGLES"))
     assertEquals(ArrowStyle.CHEVRONS, ArrowStyle.fromStored("CHEVRONS"))
     assertEquals(ArrowStyle.NONE, ArrowStyle.fromStored("NONE"))
-    assertEquals(IconFontWeight.REGULAR, IconFontWeight.fromStored(null, legacyBold = false))
-    assertEquals(IconFontWeight.BOLD, IconFontWeight.fromStored(null, legacyBold = true))
-    assertEquals(IconFontWeight.MEDIUM, IconFontWeight.fromStored("MEDIUM", legacyBold = false))
+    assertEquals(IconSize.MEDIUM, IconSize.fromStored(null, legacyScale = null))
+    assertEquals(IconSize.SMALL, IconSize.fromStored(null, legacyScale = 0.80f))
+    assertEquals(IconSize.MEDIUM, IconSize.fromStored(null, legacyScale = 1.0f))
+    assertEquals(IconSize.LARGE, IconSize.fromStored(null, legacyScale = 1.15f))
+    assertEquals(IconSize.LARGE, IconSize.fromStored("LARGE", legacyScale = 0.80f))
   }
 }

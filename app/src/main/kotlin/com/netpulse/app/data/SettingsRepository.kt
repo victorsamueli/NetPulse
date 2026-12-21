@@ -13,7 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
-import com.netpulse.app.domain.IconFontWeight
+import com.netpulse.app.domain.IconSize
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.ThemeMode
 import com.netpulse.app.domain.UnitType
@@ -40,10 +40,9 @@ class SettingsRepository(private val context: Context) {
     val SHOW_ON_LOCK_SCREEN = booleanPreferencesKey("show_on_lock_screen")
     val SHOW_DAILY_SUMMARY = booleanPreferencesKey("show_daily_summary")
     val SHOW_STOP_ACTION = booleanPreferencesKey("show_stop_action")
-    val BOLD_STATUS_ICON = booleanPreferencesKey("bold_status_icon")
     val ARROW_STYLE = stringPreferencesKey("arrow_style")
-    val ICON_FONT_WEIGHT = stringPreferencesKey("icon_font_weight")
-    val ICON_TEXT_SCALE = floatPreferencesKey("icon_text_scale")
+    val ICON_SIZE = stringPreferencesKey("icon_size")
+    val LEGACY_ICON_TEXT_SCALE = floatPreferencesKey("icon_text_scale")
     val THEME_MODE = stringPreferencesKey("theme_mode")
     val DAILY_MOBILE_CAP_MB = longPreferencesKey("daily_mobile_cap_mb")
     val MLAB_CONSENT = booleanPreferencesKey("mlab_consent_accepted")
@@ -70,11 +69,10 @@ class SettingsRepository(private val context: Context) {
         idleHideBytesPerSec = (prefs[Keys.IDLE_HIDE_BPS] ?: 0L).coerceAtLeast(0L),
         idleHideDelaySec = (prefs[Keys.IDLE_HIDE_DELAY_SEC] ?: 5).coerceIn(1, 30),
         showOnLockScreen = prefs[Keys.SHOW_ON_LOCK_SCREEN] ?: true,
-        showDailySummaryInNotification = prefs[Keys.SHOW_DAILY_SUMMARY] ?: true,
+        showDailySummaryInNotification = prefs[Keys.SHOW_DAILY_SUMMARY] ?: false,
         showStopActionInNotification = prefs[Keys.SHOW_STOP_ACTION] ?: false,
         arrowStyle = ArrowStyle.fromStored(prefs[Keys.ARROW_STYLE]),
-        iconFontWeight = IconFontWeight.fromStored(prefs[Keys.ICON_FONT_WEIGHT], prefs[Keys.BOLD_STATUS_ICON]),
-        iconTextScale = (prefs[Keys.ICON_TEXT_SCALE] ?: 1.0f).coerceIn(0.75f, 1.15f),
+        iconSize = IconSize.fromStored(prefs[Keys.ICON_SIZE], prefs[Keys.LEGACY_ICON_TEXT_SCALE]),
         themeMode = ThemeMode.fromStored(prefs[Keys.THEME_MODE]),
         dailyMobileCapMb = (prefs[Keys.DAILY_MOBILE_CAP_MB] ?: 0L).coerceAtLeast(0L),
         mlabConsentAccepted = prefs[Keys.MLAB_CONSENT] ?: false,
@@ -140,13 +138,8 @@ class SettingsRepository(private val context: Context) {
     it[Keys.ARROW_STYLE] = style.name
   }
 
-  suspend fun setIconFontWeight(weight: IconFontWeight) = context.netPulseDataStore.edit {
-    it[Keys.ICON_FONT_WEIGHT] = weight.name
-    it[Keys.BOLD_STATUS_ICON] = (weight != IconFontWeight.REGULAR)
-  }
-
-  suspend fun setIconTextScale(scale: Float) = context.netPulseDataStore.edit {
-    it[Keys.ICON_TEXT_SCALE] = scale.coerceIn(0.75f, 1.15f)
+  suspend fun setIconSize(size: IconSize) = context.netPulseDataStore.edit {
+    it[Keys.ICON_SIZE] = size.name
   }
 
   suspend fun setThemeMode(mode: ThemeMode) = context.netPulseDataStore.edit {

@@ -362,7 +362,7 @@ fun DashboardScreen(
       }
     }
 
-    // Total Usage + Circular Donut Ring Card
+    // Today's Usage Unified Card (Total + Wi-Fi/Mobile + Donut Share Ring)
     val wifiBytes = live.todayUsage.wifiTotal
     val mobileBytes = live.todayUsage.mobileTotal
     val totalBytes = live.todayUsage.grandTotal
@@ -379,9 +379,9 @@ fun DashboardScreen(
       Row(
         modifier = Modifier.fillMaxWidth().padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
           Text(
             "TOTAL USAGE",
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
@@ -402,6 +402,18 @@ fun DashboardScreen(
               modifier = Modifier.padding(bottom = 4.dp),
             )
           }
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            InlineUsageMetric(
+              label = "Wi-Fi",
+              value = SpeedFormatter.formatBytes(wifiBytes, settings.numberBase),
+              accent = WifiAccent,
+            )
+            InlineUsageMetric(
+              label = "Mobile",
+              value = SpeedFormatter.formatBytes(mobileBytes, settings.numberBase),
+              accent = MobileAccent,
+            )
+          }
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Surface(
               color = if (live.isRunning) DownloadAccent else MaterialTheme.colorScheme.outline,
@@ -419,27 +431,9 @@ fun DashboardScreen(
           wifiFraction = wifiShare,
           hasData = totalBytes > 0L,
           percentage = sharePct,
-          modifier = Modifier.size(104.dp),
+          modifier = Modifier.size(108.dp),
         )
       }
-    }
-
-    // Two softly tinted Wi-Fi / Mobile breakdown cards
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      TintedUsageCard(
-        modifier = Modifier.weight(1f),
-        label = "Wi-Fi",
-        formatted = SpeedFormatter.formatBytes(wifiBytes, settings.numberBase),
-        accent = WifiAccent,
-        icon = Icons.Rounded.Wifi,
-      )
-      TintedUsageCard(
-        modifier = Modifier.weight(1f),
-        label = "Mobile",
-        formatted = SpeedFormatter.formatBytes(mobileBytes, settings.numberBase),
-        accent = MobileAccent,
-        icon = Icons.Rounded.CellTower,
-      )
     }
 
     // Live Throughput Waveform Card
@@ -613,47 +607,28 @@ private fun DonutShareRing(
 }
 
 @Composable
-private fun TintedUsageCard(
-  modifier: Modifier,
+private fun InlineUsageMetric(
   label: String,
-  formatted: String,
+  value: String,
   accent: Color,
-  icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
-  val (value, unit) = splitValueAndUnit(formatted)
-  Card(
-    colors = CardDefaults.cardColors(containerColor = accent.copy(alpha = 0.08f)),
-    shape = RoundedCornerShape(22.dp),
-    border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
-    modifier = modifier,
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          Surface(color = accent, shape = CircleShape, modifier = Modifier.size(7.dp)) {}
-          Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-        }
-        Icon(icon, contentDescription = null, tint = accent.copy(alpha = 0.45f), modifier = Modifier.size(22.dp))
-      }
-      Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-          value,
-          style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-          fontWeight = FontWeight.Bold,
-        )
-        Text(
-          unit,
-          style = MaterialTheme.typography.labelMedium,
-          color = accent,
-          fontWeight = FontWeight.SemiBold,
-          modifier = Modifier.padding(bottom = 3.dp),
-        )
-      }
-    }
+    Surface(color = accent, shape = CircleShape, modifier = Modifier.size(8.dp)) {}
+    Text(
+      label,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.width(46.dp),
+    )
+    Text(
+      value,
+      style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+      fontWeight = FontWeight.SemiBold,
+      color = accent,
+    )
   }
 }
 

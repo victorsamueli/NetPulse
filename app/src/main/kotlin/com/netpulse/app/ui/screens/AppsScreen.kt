@@ -1,5 +1,6 @@
 package com.netpulse.app.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.netpulse.app.domain.AppSettings
@@ -148,9 +151,11 @@ fun AppsScreen(
                 fontWeight = FontWeight.Bold,
               )
             }
-            LinearProgressIndicator(
-              progress = { (app.totalBytes.toFloat() / maxTotal.toFloat()).coerceIn(0f, 1f) },
-              modifier = Modifier.fillMaxWidth().height(5.dp),
+            StackedUsageBar(
+              wifiBytes = app.wifiBytes,
+              mobileBytes = app.mobileBytes,
+              maxTotal = maxTotal,
+              modifier = Modifier.fillMaxWidth().height(6.dp),
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
               Text(
@@ -167,6 +172,44 @@ fun AppsScreen(
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun StackedUsageBar(
+  wifiBytes: Long,
+  mobileBytes: Long,
+  maxTotal: Long,
+  modifier: Modifier = Modifier,
+) {
+  val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+  Canvas(modifier = modifier.clip(RoundedCornerShape(50))) {
+    drawRect(color = trackColor)
+    if (maxTotal <= 0L) return@Canvas
+    val w = size.width
+    val h = size.height
+    val rawWifiW = (wifiBytes.toFloat() / maxTotal.toFloat()).coerceIn(0f, 1f) * w
+    val rawMobileW = (mobileBytes.toFloat() / maxTotal.toFloat()).coerceIn(0f, 1f) * w
+    val hasBoth = wifiBytes > 0L && mobileBytes > 0L
+    val gapPx = if (hasBoth) 1.5.dp.toPx() else 0f
+    val minSliverPx = 2.dp.toPx()
+    var wifiW = if (wifiBytes > 0L) rawWifiW.coerceAtLeast(minSliverPx) else 0f
+    var mobileW = if (mobileBytes > 0L) rawMobileW.coerceAtLeast(minSliverPx) else 0f
+    val overflow = (wifiW + gapPx + mobileW) - w
+    if (overflow > 0f) {
+      if (wifiW >= mobileW) wifiW = (wifiW - overflow).coerceAtLeast(0f)
+      else mobileW = (mobileW - overflow).coerceAtLeast(0f)
+    }
+    if (wifiW > 0f) {
+      drawRect(color = WifiAccent, topLeft = Offset.Zero, size = Size(wifiW, h))
+    }
+    if (mobileW > 0f) {
+      drawRect(
+        color = MobileAccent,
+        topLeft = Offset(wifiW + gapPx, 0f),
+        size = Size(mobileW, h),
+      )
     }
   }
 }

@@ -12,7 +12,7 @@ import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DailyUsage
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.HistoryRange
-import com.netpulse.app.domain.IconFontWeight
+import com.netpulse.app.domain.IconSize
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedTestPhase
 import com.netpulse.app.domain.SpeedTestResult
@@ -201,8 +201,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setShowDailySummary(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowDailySummary(show) }
   fun setShowStopAction(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowStopAction(show) }
   fun setArrowStyle(style: ArrowStyle) = viewModelScope.launch { container.settingsRepository.setArrowStyle(style) }
-  fun setIconFontWeight(weight: IconFontWeight) = viewModelScope.launch { container.settingsRepository.setIconFontWeight(weight) }
-  fun setIconTextScale(scale: Float) = viewModelScope.launch { container.settingsRepository.setIconTextScale(scale) }
+  fun setIconSize(size: IconSize) = viewModelScope.launch { container.settingsRepository.setIconSize(size) }
   fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { container.settingsRepository.setThemeMode(mode) }
   fun setDailyMobileCapMb(capMb: Long) = viewModelScope.launch { container.settingsRepository.setDailyMobileCapMb(capMb) }
   fun setBillingCycleDay(day: Int) = viewModelScope.launch { container.settingsRepository.setBillingCycleDay(day) }

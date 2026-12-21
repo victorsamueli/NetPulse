@@ -108,6 +108,7 @@ object NotificationFactory {
       builder.setContentText(body)
     } else {
       builder.setContentText(null)
+      builder.setSubText(null)
     }
 
     if (settings.showStopActionInNotification) {
