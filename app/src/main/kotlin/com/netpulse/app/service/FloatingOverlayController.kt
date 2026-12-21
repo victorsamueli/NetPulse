@@ -169,29 +169,27 @@ class FloatingOverlayController(
     }
 
     val sizeSp = settings.overlayTextSizeSp.coerceIn(8f, 14f)
-    val typeface = if (settings.boldStatusIcon) {
-      Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-    } else {
-      Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-    }
+    val typeface = SpeedIconRenderer.resolveTypeface(settings.iconFontWeight)
 
     first.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
     second.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
     first.typeface = typeface
     second.typeface = typeface
 
+    val upGlyph = settings.arrowStyle.upGlyph
+    val downGlyph = settings.arrowStyle.downGlyph
     when (settings.displayMode) {
       DisplayMode.BOTH -> {
-        first.text = "↑" + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
-        second.text = "↓" + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
+        first.text = upGlyph + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
+        second.text = downGlyph + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
         second.visibility = View.VISIBLE
       }
       DisplayMode.DOWNLOAD -> {
-        first.text = "↓" + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
+        first.text = downGlyph + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
         second.visibility = View.GONE
       }
       DisplayMode.UPLOAD -> {
-        first.text = "↑" + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
+        first.text = upGlyph + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
         second.visibility = View.GONE
       }
       DisplayMode.TOTAL -> {

@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
         }
       }
 
-      NetPulseTheme(themeMode = settings.themeMode, dynamicColor = settings.dynamicColor) {
+      NetPulseTheme(themeMode = settings.themeMode) {
         Box {
           Scaffold(
             bottomBar = {
@@ -230,9 +230,10 @@ class MainActivity : ComponentActivity() {
                   onSetIdleHideBps = vm::setIdleHideBps,
                   onSetLockScreen = vm::setShowOnLockScreen,
                   onSetDailySummary = vm::setShowDailySummary,
-                  onSetBoldIcon = vm::setBoldStatusIcon,
+                  onSetArrowStyle = vm::setArrowStyle,
+                  onSetIconFontWeight = vm::setIconFontWeight,
+                  onSetIconTextScale = vm::setIconTextScale,
                   onSetThemeMode = vm::setThemeMode,
-                  onSetDynamicColor = vm::setDynamicColor,
                   onSetDailyCapMb = vm::setDailyMobileCapMb,
                   onOpenFeedback = { showFeedbackDialog = true },
                   onReplayTour = {

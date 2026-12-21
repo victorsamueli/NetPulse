@@ -19,6 +19,14 @@
     <!-- Android 16+ optional Promoted Live Update notifications -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
+    <!-- Package visibility for launcher apps so Per-App Usage displays user apps on Android 11+ (Play Protect safe) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".NetPulseApp"
         android:allowBackup="true"

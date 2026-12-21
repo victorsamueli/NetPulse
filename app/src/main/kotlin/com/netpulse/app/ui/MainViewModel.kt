@@ -8,9 +8,11 @@ import com.netpulse.app.data.LiveMonitorState
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.AppSortOrder
 import com.netpulse.app.domain.AppUsage
+import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DailyUsage
 import com.netpulse.app.domain.DisplayMode
 import com.netpulse.app.domain.HistoryRange
+import com.netpulse.app.domain.IconFontWeight
 import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedTestPhase
@@ -198,9 +200,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   fun setIdleHideBps(bps: Long) = viewModelScope.launch { container.settingsRepository.setIdleHideBytesPerSec(bps) }
   fun setShowOnLockScreen(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowOnLockScreen(show) }
   fun setShowDailySummary(show: Boolean) = viewModelScope.launch { container.settingsRepository.setShowDailySummary(show) }
-  fun setBoldStatusIcon(bold: Boolean) = viewModelScope.launch { container.settingsRepository.setBoldStatusIcon(bold) }
+  fun setArrowStyle(style: ArrowStyle) = viewModelScope.launch { container.settingsRepository.setArrowStyle(style) }
+  fun setIconFontWeight(weight: IconFontWeight) = viewModelScope.launch { container.settingsRepository.setIconFontWeight(weight) }
+  fun setIconTextScale(scale: Float) = viewModelScope.launch { container.settingsRepository.setIconTextScale(scale) }
   fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { container.settingsRepository.setThemeMode(mode) }
-  fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { container.settingsRepository.setDynamicColor(enabled) }
   fun setDailyMobileCapMb(capMb: Long) = viewModelScope.launch { container.settingsRepository.setDailyMobileCapMb(capMb) }
   fun setBillingCycleDay(day: Int) = viewModelScope.launch { container.settingsRepository.setBillingCycleDay(day) }
   fun setGuidedTourCompleted(completed: Boolean) = viewModelScope.launch {

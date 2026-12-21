@@ -23,6 +23,30 @@ enum class IndicatorMode(val label: String) {
   }
 }
 
+enum class ArrowStyle(val label: String, val upGlyph: String, val downGlyph: String) {
+  ARROWS("Arrows (↑ ↓)", "↑", "↓"),
+  TRIANGLES("Triangles (▲ ▼)", "▲", "▼"),
+  CHEVRONS("Chevrons (⌃ ⌄)", "⌃", "⌄"),
+  NONE("None", "", "");
+
+  companion object {
+    fun fromStored(raw: String?): ArrowStyle =
+      entries.firstOrNull { it.name == raw } ?: ARROWS
+  }
+}
+
+enum class IconFontWeight(val label: String) {
+  REGULAR("Regular"),
+  MEDIUM("Medium"),
+  BOLD("Bold");
+
+  companion object {
+    fun fromStored(raw: String?, legacyBold: Boolean?): IconFontWeight =
+      entries.firstOrNull { it.name == raw }
+        ?: if (legacyBold == false) REGULAR else BOLD
+  }
+}
+
 enum class UnitType(val label: String) {
   BYTES("Bytes/s (KB/s, MB/s)"),
   BITS("Bits/s (Kbps, Mbps)"),
@@ -76,9 +100,10 @@ data class AppSettings(
   val idleHideDelaySec: Int = 5,
   val showOnLockScreen: Boolean = true,
   val showDailySummaryInNotification: Boolean = true,
-  val boldStatusIcon: Boolean = true,
+  val arrowStyle: ArrowStyle = ArrowStyle.ARROWS,
+  val iconFontWeight: IconFontWeight = IconFontWeight.BOLD,
+  val iconTextScale: Float = 1.0f,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
-  val dynamicColor: Boolean = true,
   val dailyMobileCapMb: Long = 0L,
   val mlabConsentAccepted: Boolean = false,
   val billingCycleDay: Int = 1,

@@ -1,5 +1,7 @@
 package com.netpulse.app.service
 
+import com.netpulse.app.domain.ArrowStyle
+import com.netpulse.app.domain.IconFontWeight
 import com.netpulse.app.domain.IndicatorMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -35,5 +37,16 @@ class SpeedIconSizingTest {
     assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("FLOATING_PILL"))
     assertEquals(IndicatorMode.FLOATING_PILL, IndicatorMode.fromStored("ZERO_NOTIFICATION"))
     assertEquals(IndicatorMode.BOTH, IndicatorMode.fromStored("BOTH"))
+  }
+
+  @Test
+  fun arrowStyleAndFontWeightFallbacksAndMigration() {
+    assertEquals(ArrowStyle.ARROWS, ArrowStyle.fromStored(null))
+    assertEquals(ArrowStyle.TRIANGLES, ArrowStyle.fromStored("TRIANGLES"))
+    assertEquals(ArrowStyle.CHEVRONS, ArrowStyle.fromStored("CHEVRONS"))
+    assertEquals(ArrowStyle.NONE, ArrowStyle.fromStored("NONE"))
+    assertEquals(IconFontWeight.REGULAR, IconFontWeight.fromStored(null, legacyBold = false))
+    assertEquals(IconFontWeight.BOLD, IconFontWeight.fromStored(null, legacyBold = true))
+    assertEquals(IconFontWeight.MEDIUM, IconFontWeight.fromStored("MEDIUM", legacyBold = false))
   }
 }

@@ -69,26 +69,47 @@ class UsageStatsReader(private val context: Context) {
     val allUids = wifiByUid.keys + mobByUid.keys
 
     val pm = context.packageManager
-    val packages = runCatching {
+    val launcherIntent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+      addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+    }
+    val launcherApps = runCatching {
+      pm.queryIntentActivities(launcherIntent, 0).map { it.activityInfo.applicationInfo }
+    }.getOrDefault(emptyList())
+    val installedApps = runCatching {
       pm.getInstalledApplications(PackageManager.GET_META_DATA)
     }.getOrDefault(emptyList())
-    val uidToApp = packages.groupBy { it.uid }
+    val uidToApp = (launcherApps + installedApps)
+      .distinctBy { it.packageName }
+      .groupBy { it.uid }
 
     allUids.mapNotNull { uid ->
       val wifi = wifiByUid[uid] ?: 0L
       val mob = mobByUid[uid] ?: 0L
       if (wifi + mob <= 0L) return@mapNotNull null
 
-      val appInfo = uidToApp[uid]?.firstOrNull()
+      val appInfo = uidToApp[uid]?.firstOrNull() ?: runCatching {
+        val pkgName = pm.getPackagesForUid(uid)?.firstOrNull()
+        pkgName?.let { pm.getApplicationInfo(it, 0) }
+      }.getOrNull()
+
       val label = when {
         appInfo != null -> runCatching { pm.getApplicationLabel(appInfo).toString() }
           .getOrDefault(appInfo.packageName)
         uid == 0 -> "Android OS"
         uid == 1000 -> "System"
-        else -> "UID $uid"
+        uid == 1051 -> "Tethering / Hotspot"
+        else -> "App (UID $uid)"
       }
       val pkg = appInfo?.packageName ?: "uid.$uid"
-      val isSystem = appInfo == null || (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+      val isSystem = when {
+        uid < Process.FIRST_APPLICATION_UID -> true
+        appInfo == null -> false // User-range UID (>= 10000) not resolved via launcher query -> keep visible
+        else -> {
+          val isFlagSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+          val isUpdatedSystem = (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+          isFlagSystem && !isUpdatedSystem
+        }
+      }
       AppUsage(
         packageName = pkg,
         appName = label,

@@ -11,7 +11,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.netpulse.app.domain.AppSettings
+import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
+import com.netpulse.app.domain.IconFontWeight
 import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.ThemeMode
@@ -39,8 +41,10 @@ class SettingsRepository(private val context: Context) {
     val SHOW_ON_LOCK_SCREEN = booleanPreferencesKey("show_on_lock_screen")
     val SHOW_DAILY_SUMMARY = booleanPreferencesKey("show_daily_summary")
     val BOLD_STATUS_ICON = booleanPreferencesKey("bold_status_icon")
+    val ARROW_STYLE = stringPreferencesKey("arrow_style")
+    val ICON_FONT_WEIGHT = stringPreferencesKey("icon_font_weight")
+    val ICON_TEXT_SCALE = floatPreferencesKey("icon_text_scale")
     val THEME_MODE = stringPreferencesKey("theme_mode")
-    val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     val DAILY_MOBILE_CAP_MB = longPreferencesKey("daily_mobile_cap_mb")
     val MLAB_CONSENT = booleanPreferencesKey("mlab_consent_accepted")
     val BILLING_CYCLE_DAY = intPreferencesKey("billing_cycle_day")
@@ -73,9 +77,10 @@ class SettingsRepository(private val context: Context) {
         idleHideDelaySec = (prefs[Keys.IDLE_HIDE_DELAY_SEC] ?: 5).coerceIn(1, 30),
         showOnLockScreen = prefs[Keys.SHOW_ON_LOCK_SCREEN] ?: true,
         showDailySummaryInNotification = prefs[Keys.SHOW_DAILY_SUMMARY] ?: true,
-        boldStatusIcon = prefs[Keys.BOLD_STATUS_ICON] ?: true,
+        arrowStyle = ArrowStyle.fromStored(prefs[Keys.ARROW_STYLE]),
+        iconFontWeight = IconFontWeight.fromStored(prefs[Keys.ICON_FONT_WEIGHT], prefs[Keys.BOLD_STATUS_ICON]),
+        iconTextScale = (prefs[Keys.ICON_TEXT_SCALE] ?: 1.0f).coerceIn(0.75f, 1.15f),
         themeMode = ThemeMode.fromStored(prefs[Keys.THEME_MODE]),
-        dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
         dailyMobileCapMb = (prefs[Keys.DAILY_MOBILE_CAP_MB] ?: 0L).coerceAtLeast(0L),
         mlabConsentAccepted = prefs[Keys.MLAB_CONSENT] ?: false,
         billingCycleDay = (prefs[Keys.BILLING_CYCLE_DAY] ?: 1).coerceIn(1, 28),
@@ -138,16 +143,21 @@ class SettingsRepository(private val context: Context) {
     it[Keys.SHOW_DAILY_SUMMARY] = show
   }
 
-  suspend fun setBoldStatusIcon(bold: Boolean) = context.netPulseDataStore.edit {
-    it[Keys.BOLD_STATUS_ICON] = bold
+  suspend fun setArrowStyle(style: ArrowStyle) = context.netPulseDataStore.edit {
+    it[Keys.ARROW_STYLE] = style.name
+  }
+
+  suspend fun setIconFontWeight(weight: IconFontWeight) = context.netPulseDataStore.edit {
+    it[Keys.ICON_FONT_WEIGHT] = weight.name
+    it[Keys.BOLD_STATUS_ICON] = (weight != IconFontWeight.REGULAR)
+  }
+
+  suspend fun setIconTextScale(scale: Float) = context.netPulseDataStore.edit {
+    it[Keys.ICON_TEXT_SCALE] = scale.coerceIn(0.75f, 1.15f)
   }
 
   suspend fun setThemeMode(mode: ThemeMode) = context.netPulseDataStore.edit {
     it[Keys.THEME_MODE] = mode.name
-  }
-
-  suspend fun setDynamicColor(enabled: Boolean) = context.netPulseDataStore.edit {
-    it[Keys.DYNAMIC_COLOR] = enabled
   }
 
   suspend fun setDailyMobileCapMb(capMb: Long) = context.netPulseDataStore.edit {

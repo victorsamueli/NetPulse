@@ -6,15 +6,18 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.Typeface
+import android.os.Build
 import com.netpulse.app.domain.AppSettings
 import com.netpulse.app.domain.DisplayMode
+import com.netpulse.app.domain.IconFontWeight
 import com.netpulse.app.domain.SpeedFormatter
 import com.netpulse.app.domain.SpeedSample
 
 /**
  * Renders crisp white throughput glyphs into a 96×96 ARGB_8888 status-bar bitmap.
- * Using double-buffered / fresh ARGB_8888 avoids OEM ALPHA_8 drops (Samsung, MIUI/HyperOS, ColorOS)
- * and prevents Binder IPC from reading a canvas while the next tick clears it.
+ * - Uses double-buffered ARGB_8888 to avoid OEM ALPHA_8 drops and Binder IPC race conditions.
+ * - Computes a single shared font size for BOTH ↑ and ↓ lines so they always match pixel-for-pixel.
+ * - Supports customizable [ArrowStyle], [IconFontWeight], and `iconTextScale` (`0.75f..1.15f`).
  */
 class SpeedIconRenderer {
   private val buffers = arrayOf(
@@ -52,23 +55,23 @@ class SpeedIconRenderer {
   ) {
     target.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
     paint.color = color
-    paint.typeface = if (settings.boldStatusIcon) {
-      Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-    } else {
-      Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-    }
+    paint.typeface = resolveTypeface(settings.iconFontWeight)
+
+    val scale = settings.iconTextScale.coerceIn(0.75f, 1.15f)
+    val upGlyph = settings.arrowStyle.upGlyph
+    val downGlyph = settings.arrowStyle.downGlyph
 
     when (settings.displayMode) {
       DisplayMode.BOTH -> {
-        val up = "↑" + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
-        val down = "↓" + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
-        // Use ONE shared font size so up and down lines always match pixel-for-pixel.
-        paint.textSize = TWO_LINE_TEXT_SIZE
+        val up = upGlyph + SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
+        val down = downGlyph + SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
+        val base = TWO_LINE_TEXT_SIZE * scale
+        paint.textSize = base
         val sharedSize = computeSharedTextSize(
           measuredFirst = paint.measureText(up),
           measuredSecond = paint.measureText(down),
           maxWidth = MAX_TEXT_WIDTH,
-          baseSize = TWO_LINE_TEXT_SIZE,
+          baseSize = base,
         )
         paint.textSize = sharedSize
         target.drawText(up, SIZE_PX / 2f, UP_BASELINE_PX, paint)
@@ -76,15 +79,15 @@ class SpeedIconRenderer {
       }
       DisplayMode.DOWNLOAD -> {
         val down = SpeedFormatter.formatCompact(sample.downloadBytesPerSec, settings.unitType, settings.numberBase)
-        drawFittedText(target, "↓$down", SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE)
+        drawFittedText(target, "$downGlyph$down", SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE * scale)
       }
       DisplayMode.UPLOAD -> {
         val up = SpeedFormatter.formatCompact(sample.uploadBytesPerSec, settings.unitType, settings.numberBase)
-        drawFittedText(target, "↑$up", SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE)
+        drawFittedText(target, "$upGlyph$up", SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE * scale)
       }
       DisplayMode.TOTAL -> {
         val total = SpeedFormatter.formatCompact(sample.totalBytesPerSec, settings.unitType, settings.numberBase)
-        drawFittedText(target, total, SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE)
+        drawFittedText(target, total, SINGLE_BASELINE_PX, SINGLE_TEXT_SIZE * scale)
       }
     }
   }
@@ -106,6 +109,21 @@ class SpeedIconRenderer {
     private const val UP_BASELINE_PX = 40f
     private const val DOWN_BASELINE_PX = 86f
     private const val SINGLE_BASELINE_PX = 64f
+
+    fun resolveTypeface(weight: IconFontWeight): Typeface =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val numeric = when (weight) {
+          IconFontWeight.REGULAR -> 400
+          IconFontWeight.MEDIUM -> 550
+          IconFontWeight.BOLD -> 750
+        }
+        Typeface.create(Typeface.SANS_SERIF, numeric, false)
+      } else {
+        Typeface.create(
+          Typeface.SANS_SERIF,
+          if (weight == IconFontWeight.REGULAR) Typeface.NORMAL else Typeface.BOLD,
+        )
+      }
 
     /** Returns the single text size guaranteed to fit both lines equally inside [maxWidth]. */
     fun computeSharedTextSize(

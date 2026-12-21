@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.FormatBold
@@ -60,7 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netpulse.app.domain.AppSettings
+import com.netpulse.app.domain.ArrowStyle
 import com.netpulse.app.domain.DisplayMode
+import com.netpulse.app.domain.IconFontWeight
 import com.netpulse.app.domain.IndicatorMode
 import com.netpulse.app.domain.NumberBase
 import com.netpulse.app.domain.SpeedSample
@@ -86,9 +87,10 @@ fun SettingsScreen(
   onSetIdleHideBps: (Long) -> Unit,
   onSetLockScreen: (Boolean) -> Unit,
   onSetDailySummary: (Boolean) -> Unit,
-  onSetBoldIcon: (Boolean) -> Unit,
+  onSetArrowStyle: (ArrowStyle) -> Unit,
+  onSetIconFontWeight: (IconFontWeight) -> Unit,
+  onSetIconTextScale: (Float) -> Unit,
   onSetThemeMode: (ThemeMode) -> Unit,
-  onSetDynamicColor: (Boolean) -> Unit,
   onSetDailyCapMb: (Long) -> Unit,
   onOpenFeedback: () -> Unit = {},
   onReplayTour: () -> Unit = {},
@@ -109,7 +111,9 @@ fun SettingsScreen(
     settings.displayMode,
     settings.unitType,
     settings.numberBase,
-    settings.boldStatusIcon,
+    settings.arrowStyle,
+    settings.iconFontWeight,
+    settings.iconTextScale,
   ) {
     renderer.renderPreview(sample, settings, previewColor).asImageBitmap()
   }
@@ -145,15 +149,6 @@ fun SettingsScreen(
           FilterChip(selected = settings.themeMode == mode, onClick = { onSetThemeMode(mode) }, label = { Text(mode.label) })
         }
       }
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-      BadgedSwitchRow(
-        icon = Icons.Rounded.ColorLens,
-        tint = Color(0xFFA855F7),
-        title = "Dynamic Color",
-        subtitle = "Match system wallpaper palette (Android 12+)",
-        checked = settings.dynamicColor,
-        onCheckedChange = onSetDynamicColor,
-      )
     }
 
     // STATUS BAR ICON
@@ -264,14 +259,45 @@ fun SettingsScreen(
         )
       }
       HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-      BadgedSwitchRow(
-        icon = Icons.Rounded.FormatBold,
-        tint = Color(0xFF00C896),
-        title = "Bold Icon Text",
-        subtitle = "Improves legibility in the status bar",
-        checked = settings.boldStatusIcon,
-        onCheckedChange = onSetBoldIcon,
-      )
+      Text("Arrow Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ArrowStyle.entries.forEach { style ->
+          FilterChip(
+            selected = settings.arrowStyle == style,
+            onClick = { onSetArrowStyle(style) },
+            label = { Text(style.label) },
+          )
+        }
+      }
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PastelIconBadge(Icons.Rounded.FormatBold, Color(0xFF00C896))
+        Column {
+          Text("Icon Font Weight", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Text("Regular, Medium, or Bold stroke thickness", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+      }
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IconFontWeight.entries.forEach { weight ->
+          FilterChip(
+            selected = settings.iconFontWeight == weight,
+            onClick = { onSetIconFontWeight(weight) },
+            label = { Text(weight.label) },
+          )
+        }
+      }
+      Column {
+        Text(
+          "Icon Text Size: ${(settings.iconTextScale * 100f).roundToInt()}%",
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Slider(
+          value = settings.iconTextScale,
+          onValueChange = onSetIconTextScale,
+          valueRange = 0.75f..1.15f,
+          steps = 7,
+        )
+      }
     }
 
     // DISPLAY & SAMPLING
